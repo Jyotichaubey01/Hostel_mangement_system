@@ -39,6 +39,24 @@ app.use("/api/fees", require("./routes/feeRoutes"));
 // Complaint Management
 app.use("/api/complaints", require("./routes/complaintRoutes"));
 
+// Leave Management
+app.use("/api/leaves", require("./routes/leaveRoutes"));
+
+// Visitor Management
+app.use("/api/visitors", require("./routes/visitorRoutes"));
+
+// Mess Management
+app.use("/api/mess", require("./routes/messRoutes"));
+
+// Student Attendance
+app.use("/api/attendance", require("./routes/attendanceRoutes"));
+
+// Notifications & Announcements
+app.use("/api/notifications", require("./routes/notificationRoutes"));
+
+// Dashboard Stats & Analytics
+app.use("/api/stats", require("./routes/statsRoutes"));
+
 // ==========================================
 // TEST ROUTE
 // ==========================================

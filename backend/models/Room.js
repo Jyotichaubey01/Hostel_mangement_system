@@ -19,6 +19,28 @@ const roomSchema = new mongoose.Schema({
     type: Number,
     required: true,
   },
+  occupiedBeds: {
+    type: Number,
+    default: 0,
+  },
+  floor: {
+    type: Number,
+    required: true,
+  },
+  side: {
+    type: String,
+    enum: ['Left Side', 'Right Side', 'Left', 'Right'],
+    default: 'Left Side',
+  },
+  view: {
+    type: String,
+    enum: ['Garden View', 'Road View', 'Courtyard View', 'Open View'],
+    default: 'Garden View',
+  },
+  facilities: {
+    type: [String],
+    default: ['High-speed Wi-Fi', 'Study Table & Chair', 'Wardrobe', 'Fan'],
+  },
   occupants: [
     {
       type: mongoose.Schema.Types.ObjectId,

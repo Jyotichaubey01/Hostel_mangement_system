@@ -16,8 +16,40 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['admin', 'student', 'warden'],
+    enum: ['admin', 'student', 'warden', 'director'],
     default: 'student',
+  },
+  studentId: {
+    type: String,
+    default: '',
+  },
+  phone: {
+    type: String,
+    default: '',
+  },
+  roomNumber: {
+    type: String,
+    default: '',
+  },
+  block: {
+    type: String,
+    default: 'Block A',
+  },
+  department: {
+    type: String,
+    default: 'Computer Science',
+  },
+  year: {
+    type: String,
+    default: '3rd Year',
+  },
+  bloodGroup: {
+    type: String,
+    default: 'O+',
+  },
+  emergencyContact: {
+    type: String,
+    default: '',
   },
 }, { timestamps: true });
 

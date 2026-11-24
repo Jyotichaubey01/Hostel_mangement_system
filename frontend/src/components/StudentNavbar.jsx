@@ -65,7 +65,7 @@ function StudentNavbar() {
 
     const navLinks = [
         {
-            label: "Home",
+            label: "Dashboard",
             path: "/student",
             end: true,
         },
@@ -80,6 +80,26 @@ function StudentNavbar() {
         {
             label: "Fees",
             path: "/student/fees",
+        },
+        {
+            label: "Leave",
+            path: "/student/leaves",
+        },
+        {
+            label: "Visitors",
+            path: "/student/visitors",
+        },
+        {
+            label: "Mess Menu",
+            path: "/student/mess",
+        },
+        {
+            label: "Attendance",
+            path: "/student/attendance",
+        },
+        {
+            label: "ID Card",
+            path: "/student/id-card",
         },
     ];
 

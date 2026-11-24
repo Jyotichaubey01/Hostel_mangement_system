@@ -55,9 +55,20 @@ const protect = (req, res, next) => {
 };
 
 
-// Allow only admin users
+// Allow admin, warden, and director
+const staffOnly = (req, res, next) => {
+    if (req.user && ["admin", "warden", "director"].includes(req.user.role)) {
+        next();
+    } else {
+        return res.status(403).json({
+            message: "Access denied, authorized staff only"
+        });
+    }
+};
+
+// Allow only admin users (backward compatible with warden and director)
 const adminOnly = (req, res, next) => {
-    if (req.user && req.user.role === "admin") {
+    if (req.user && ["admin", "warden", "director"].includes(req.user.role)) {
         next();
     } else {
         return res.status(403).json({
@@ -66,8 +77,21 @@ const adminOnly = (req, res, next) => {
     }
 };
 
+// Flexible role authorization
+const authorize = (...roles) => {
+    return (req, res, next) => {
+        if (!req.user || !roles.includes(req.user.role)) {
+            return res.status(403).json({
+                message: `Access denied, requires role: ${roles.join(" or ")}`
+            });
+        }
+        next();
+    };
+};
 
 module.exports = {
     protect,
-    adminOnly
+    adminOnly,
+    staffOnly,
+    authorize
 };

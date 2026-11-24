@@ -1,22 +1,37 @@
 const express = require("express");
-
 const router = express.Router();
 
 const {
     createRoom,
     getRooms,
-    allocateRoom
+    getMyRoom,
+    allocateRoom,
+    requestRoomAllocation,
+    getAllocationRequests,
+    updateAllocationRequest
 } = require("../controllers/roomController");
 
-const { protect, adminOnly } = require("../middleware/authMiddleware");
+const { protect, adminOnly, staffOnly } = require("../middleware/authMiddleware");
 
-// Get all rooms
+// Get all rooms (Available to all logged in users)
 router.get("/", protect, getRooms);
 
-// Create room — Admin only
-router.post("/", protect, adminOnly, createRoom);
+// Get student's allocated room
+router.get("/my", protect, getMyRoom);
 
-// Allocate room — Admin only
-router.post("/allocate", protect, adminOnly, allocateRoom);
+// Student request room allocation
+router.post("/request", protect, requestRoomAllocation);
+
+// Staff: view all room allocation requests
+router.get("/requests", protect, staffOnly, getAllocationRequests);
+
+// Staff: approve or reject allocation request
+router.put("/requests/:id", protect, staffOnly, updateAllocationRequest);
+
+// Create room — Admin/Warden only
+router.post("/", protect, staffOnly, createRoom);
+
+// Direct allocate room — Admin/Warden only
+router.post("/allocate", protect, staffOnly, allocateRoom);
 
 module.exports = router;

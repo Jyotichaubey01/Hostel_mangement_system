@@ -88,13 +88,19 @@ const payFee = async (req, res) => {
             });
         }
 
+        const transactionId = "TXN" + Date.now();
+        const receiptNumber = "REC" + Math.floor(100000 + Math.random() * 900000);
+
         fee.status = "paid";
         fee.paymentDate = new Date();
+        fee.transactionId = req.body.transactionId || transactionId;
+        fee.receiptNumber = req.body.receiptNumber || receiptNumber;
 
         await fee.save();
 
         res.status(200).json({
-            message: "Fee marked as paid",
+            message: "Fee paid successfully",
+            receiptNumber: fee.receiptNumber,
             fee
         });
     } catch (error) {
@@ -107,9 +113,37 @@ const payFee = async (req, res) => {
     }
 };
 
+// Get current logged-in student's fees
+const getMyFees = async (req, res) => {
+    try {
+        const fees = await Fee.find({
+            student: req.user.id
+        }).sort({ dueDate: 1 });
+
+        const totalFees = fees.reduce((acc, curr) => acc + curr.amount, 0);
+        const paidFees = fees.filter(f => f.status === "paid").reduce((acc, curr) => acc + curr.amount, 0);
+        const pendingFees = totalFees - paidFees;
+
+        res.status(200).json({
+            count: fees.length,
+            totalFees,
+            paidFees,
+            pendingFees,
+            fees
+        });
+    } catch (error) {
+        console.error("Get My Fees Error:", error);
+        res.status(500).json({
+            message: "Server error",
+            error: error.message
+        });
+    }
+};
+
 module.exports = {
     createFee,
     getFees,
     getStudentFees,
+    getMyFees,
     payFee
 };

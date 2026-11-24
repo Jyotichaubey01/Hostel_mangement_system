@@ -5,7 +5,9 @@ const router = express.Router();
 // Controllers
 const {
     registerUser,
-    loginUser
+    loginUser,
+    getProfile,
+    updateProfile
 } = require("../controllers/authController");
 
 // Authentication middleware
@@ -17,12 +19,8 @@ router.post("/register", registerUser);
 // Login
 router.post("/login", loginUser);
 
-// Test protected route
-router.get("/profile", protect, (req, res) => {
-    res.status(200).json({
-        message: "Authentication working",
-        user: req.user
-    });
-});
+// User Profile (for student ID card and details)
+router.get("/profile", protect, getProfile);
+router.put("/profile", protect, updateProfile);
 
 module.exports = router;

@@ -10,18 +10,18 @@ const {
     updateComplaint
 } = require("../controllers/complaintController");
 
-const { protect, adminOnly } = require("../middleware/authMiddleware");
+const { protect, staffOnly } = require("../middleware/authMiddleware");
 
 // Student - create complaint
 router.post("/", protect, createComplaint);
 
-// Admin - get all complaints
-router.get("/", protect, adminOnly, getComplaints);
+// Staff (Warden / Director / Admin) - get all complaints
+router.get("/", protect, staffOnly, getComplaints);
 
 // Student - get own complaints
 router.get("/my", protect, getMyComplaints);
 
-// Admin - update complaint
-router.put("/:id", protect, adminOnly, updateComplaint);
+// Staff - update complaint status & response
+router.put("/:id", protect, staffOnly, updateComplaint);
 
 module.exports = router;

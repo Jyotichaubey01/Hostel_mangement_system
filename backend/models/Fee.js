@@ -17,8 +17,23 @@ const feeSchema = new mongoose.Schema(
 
         feeType: {
             type: String,
-            enum: ["hostel", "mess", "other"],
-            required: true
+            enum: ["hostel", "mess", "maintenance", "other"],
+            default: "hostel"
+        },
+
+        semester: {
+            type: String,
+            default: "Odd Semester 2026"
+        },
+
+        receiptNumber: {
+            type: String,
+            default: ""
+        },
+
+        transactionId: {
+            type: String,
+            default: ""
         },
 
         dueDate: {

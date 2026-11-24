@@ -8,16 +8,20 @@ const {
     createFee,
     getFees,
     getStudentFees,
+    getMyFees,
     payFee
 } = require("../controllers/feeController");
 
-const { protect, adminOnly } = require("../middleware/authMiddleware");
+const { protect, staffOnly } = require("../middleware/authMiddleware");
 
-// Get all fees — Admin only
-router.get("/", protect, adminOnly, getFees);
+// Get all fees — Staff only
+router.get("/", protect, staffOnly, getFees);
 
-// Create a fee — Admin only
-router.post("/", protect, adminOnly, createFee);
+// Get current logged-in student's own fees
+router.get("/my", protect, getMyFees);
+
+// Create a fee — Staff only
+router.post("/", protect, staffOnly, createFee);
 
 // Get fees for a particular student
 router.get("/student/:studentId", protect, getStudentFees);

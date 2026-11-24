@@ -4,11 +4,11 @@
 const Complaint = require("../models/Complaint");
 
 // ==========================================
-// CREATE COMPLAINT
+// CREATE COMPLAINT (STUDENT)
 // ==========================================
 const createComplaint = async (req, res) => {
     try {
-        const { title, description } = req.body;
+        const { title, description, category, priority, roomNumber } = req.body;
 
         if (!title || !description) {
             return res.status(400).json({
@@ -19,16 +19,18 @@ const createComplaint = async (req, res) => {
         const complaint = await Complaint.create({
             student: req.user.id,
             title,
-            description
+            description,
+            category: category || "Other",
+            priority: priority || "Medium",
+            roomNumber: roomNumber || ""
         });
 
         res.status(201).json({
-            message: "Complaint created successfully",
+            message: "Complaint registered successfully",
             complaint
         });
     } catch (error) {
         console.error("Create Complaint Error:", error);
-
         res.status(500).json({
             message: "Server error",
             error: error.message
@@ -37,12 +39,12 @@ const createComplaint = async (req, res) => {
 };
 
 // ==========================================
-// GET ALL COMPLAINTS - ADMIN
+// GET ALL COMPLAINTS - STAFF (WARDEN / DIRECTOR)
 // ==========================================
 const getComplaints = async (req, res) => {
     try {
         const complaints = await Complaint.find()
-            .populate("student", "name email role")
+            .populate("student", "name email studentId roomNumber block phone")
             .sort({ createdAt: -1 });
 
         res.status(200).json({
@@ -51,7 +53,6 @@ const getComplaints = async (req, res) => {
         });
     } catch (error) {
         console.error("Get Complaints Error:", error);
-
         res.status(500).json({
             message: "Server error",
             error: error.message
@@ -60,7 +61,7 @@ const getComplaints = async (req, res) => {
 };
 
 // ==========================================
-// GET STUDENT'S COMPLAINTS
+// GET STUDENT'S OWN COMPLAINTS
 // ==========================================
 const getMyComplaints = async (req, res) => {
     try {
@@ -74,7 +75,6 @@ const getMyComplaints = async (req, res) => {
         });
     } catch (error) {
         console.error("Get My Complaints Error:", error);
-
         res.status(500).json({
             message: "Server error",
             error: error.message
@@ -83,7 +83,7 @@ const getMyComplaints = async (req, res) => {
 };
 
 // ==========================================
-// UPDATE COMPLAINT STATUS - ADMIN
+// UPDATE COMPLAINT STATUS & RESPONSE - STAFF
 // ==========================================
 const updateComplaint = async (req, res) => {
     try {
@@ -113,7 +113,6 @@ const updateComplaint = async (req, res) => {
         });
     } catch (error) {
         console.error("Update Complaint Error:", error);
-
         res.status(500).json({
             message: "Server error",
             error: error.message
@@ -121,6 +120,7 @@ const updateComplaint = async (req, res) => {
     }
 };
 
+// Export functions
 module.exports = {
     createComplaint,
     getComplaints,
