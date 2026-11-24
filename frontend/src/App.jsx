@@ -12,6 +12,11 @@ import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import ChangePassword from "./pages/ChangePassword";
 import AdminDashboard from "./pages/AdminDashboard";
+import LeaveManagement from "./pages/LeaveManagement";
+import VisitorManagement from "./pages/VisitorManagement";
+import MessManagement from "./pages/MessManagement";
+import StudentAttendance from "./pages/StudentAttendance";
+import StudentIdCard from "./pages/StudentIdCard";
 
 function App() {
     return (
@@ -26,6 +31,11 @@ function App() {
                 <Route path="/student/room" element={<MyRoom />} />
                 <Route path="/student/complaints" element={<Complaints />} />
                 <Route path="/student/fees" element={<Fees />} />
+                <Route path="/student/leaves" element={<LeaveManagement />} />
+                <Route path="/student/visitors" element={<VisitorManagement />} />
+                <Route path="/student/mess" element={<MessManagement />} />
+                <Route path="/student/attendance" element={<StudentAttendance />} />
+                <Route path="/student/id-card" element={<StudentIdCard />} />
                 <Route path="/student/profile" element={<Profile />} />
                 <Route path="/student/settings" element={<Settings />} />
                 <Route path="/student/change-password" element={<ChangePassword />} />
