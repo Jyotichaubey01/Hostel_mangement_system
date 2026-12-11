@@ -14,7 +14,7 @@ const notificationSchema = new mongoose.Schema(
         },
         category: {
             type: String,
-            enum: ["General", "Fee", "Mess", "Maintenance", "Emergency", "Rules"],
+            enum: ["General", "Fee", "Mess", "Maintenance", "Emergency", "Rules", "Leave", "Complaint", "Attendance", "Room"],
             default: "General"
         },
         priority: {
@@ -24,9 +24,20 @@ const notificationSchema = new mongoose.Schema(
         },
         targetRole: {
             type: String,
-            enum: ["all", "student", "warden", "director"],
+            enum: ["all", "student", "warden", "director", "parent"],
             default: "all"
         },
+        recipient: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null
+        },
+        readBy: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "User"
+            }
+        ],
         author: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User"

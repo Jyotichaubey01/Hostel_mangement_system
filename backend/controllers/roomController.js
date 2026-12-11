@@ -1,36 +1,19 @@
 const Room = require("../models/Room");
 const RoomAllocation = require("../models/RoomAllocation");
 const User = require("../models/User");
+const { logAudit, sendInAppNotification } = require("../utils/auditHelper");
 
-// ==========================================
 // CREATE A NEW ROOM
-// ==========================================
 const createRoom = async (req, res) => {
     try {
-        const body = req.body || {};
-        const {
-            roomNumber,
-            block,
-            floor,
-            capacity,
-            type,
-            side,
-            view,
-            facilities
-        } = body;
-
+        const { roomNumber, block, floor, capacity, type, side, view, facilities } = req.body || {};
         if (!roomNumber || !block || floor === undefined || capacity === undefined || !type) {
-            return res.status(400).json({
-                message: "Please provide all room details",
-                required: ["roomNumber", "block", "floor", "capacity", "type"]
-            });
+            return res.status(400).json({ message: "Please provide all room details" });
         }
 
         const existingRoom = await Room.findOne({ roomNumber });
         if (existingRoom) {
-            return res.status(400).json({
-                message: "Room already exists"
-            });
+            return res.status(400).json({ message: "Room already exists" });
         }
 
         const room = await Room.create({
@@ -43,146 +26,174 @@ const createRoom = async (req, res) => {
             view: view || "Garden View",
             facilities: facilities || ["High-speed Wi-Fi", "Study Table & Chair", "Wardrobe", "Fan"],
             occupants: [],
-            occupiedBeds: 0
+            occupiedBeds: 0,
+            status: "available"
         });
 
-        return res.status(201).json({
-            message: "Room created successfully",
-            room
+        await logAudit({
+            actor: req.user.id,
+            actorRole: req.user.role,
+            action: "ROOM_CREATED",
+            category: "ROOM",
+            details: `Created Room ${roomNumber} (${block})`,
+            ipAddress: req.ip
         });
+
+        return res.status(201).json({ message: "Room created successfully", room });
     } catch (error) {
-        console.error("Create Room Error:", error);
-        return res.status(500).json({
-            message: "Server error",
-            error: error.message
-        });
+        return res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
-// ==========================================
 // GET ALL ROOMS
-// ==========================================
 const getRooms = async (req, res) => {
     try {
-        const rooms = await Room.find().populate("occupants", "name email studentId phone");
-        return res.status(200).json({
-            count: rooms.length,
-            rooms
-        });
+        const rooms = await Room.find()
+            .populate("occupants", "name email studentId phone course department year")
+            .sort({ block: 1, roomNumber: 1 });
+        return res.status(200).json({ count: rooms.length, rooms });
     } catch (error) {
-        console.error("Get Rooms Error:", error);
-        return res.status(500).json({
-            message: "Server error",
-            error: error.message
-        });
+        return res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
-// ==========================================
 // GET STUDENT'S CURRENT ROOM
-// ==========================================
 const getMyRoom = async (req, res) => {
     try {
-        const studentId = req.user.id;
-        const room = await Room.findOne({ occupants: studentId })
+        const room = await Room.findOne({ occupants: req.user.id })
             .populate("occupants", "name email studentId phone department year bloodGroup");
-
-        return res.status(200).json({
-            allocated: !!room,
-            room: room || null
-        });
+        return res.status(200).json({ allocated: !!room, room: room || null });
     } catch (error) {
-        console.error("Get My Room Error:", error);
-        return res.status(500).json({
-            message: "Server error",
-            error: error.message
-        });
+        return res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
-// ==========================================
-// ALLOCATE ROOM DIRECTLY (ADMIN/WARDEN)
-// ==========================================
+// ALLOCATE OR TRANSFER ROOM DIRECTLY (WARDEN/DIRECTOR)
 const allocateRoom = async (req, res) => {
     try {
-        const body = req.body || {};
-        const { roomId, studentId } = body;
-
+        const { roomId, studentId } = req.body || {};
         if (!roomId || !studentId) {
-            return res.status(400).json({
-                message: "roomId and studentId are required"
-            });
+            return res.status(400).json({ message: "roomId and studentId are required" });
         }
 
-        const room = await Room.findById(roomId);
-        if (!room) {
-            return res.status(404).json({ message: "Room not found" });
+        const [room, student] = await Promise.all([
+            Room.findById(roomId),
+            User.findById(studentId)
+        ]);
+        if (!room) return res.status(404).json({ message: "Room not found" });
+        if (!student || student.role !== "student") return res.status(404).json({ message: "Student not found" });
+        if (room.status === "maintenance") {
+            return res.status(400).json({ message: "Cannot allocate: Room is currently under maintenance" });
         }
-
         if (room.occupants.length >= room.capacity) {
-            return res.status(400).json({ message: "Room is already full" });
+            return res.status(400).json({ message: "Cannot allocate: Room has reached maximum bed capacity" });
         }
-
         if (room.occupants.some(occ => occ.toString() === studentId)) {
             return res.status(400).json({ message: "Student is already allocated to this room" });
         }
 
-        // Remove student from any other room first
-        await Room.updateMany(
-            { occupants: studentId },
-            { $pull: { occupants: studentId }, $inc: { occupiedBeds: -1 } }
-        );
+        // Remove student from any previous room and log vacation
+        const prevRooms = await Room.find({ occupants: studentId });
+        for (const pr of prevRooms) {
+            pr.occupants = pr.occupants.filter(o => o.toString() !== studentId);
+            pr.occupiedBeds = pr.occupants.length;
+            if (pr.status === "full" && pr.occupiedBeds < pr.capacity) pr.status = "available";
+            pr.allocationHistory.push({ student: student._id, studentName: student.name, action: "transferred" });
+            await pr.save();
+        }
 
         room.occupants.push(studentId);
         room.occupiedBeds = room.occupants.length;
+        if (room.occupiedBeds >= room.capacity) room.status = "full";
+        room.allocationHistory.push({ student: student._id, studentName: student.name, action: "allocated" });
         await room.save();
 
-        // Update student profile
-        await User.findByIdAndUpdate(studentId, {
-            roomNumber: room.roomNumber,
-            block: room.block
+        // Update student room & roomHistory
+        if (student.roomHistory && student.roomHistory.length > 0) {
+            const last = student.roomHistory[student.roomHistory.length - 1];
+            if (!last.vacatedAt) last.vacatedAt = new Date();
+        }
+        student.roomNumber = room.roomNumber;
+        student.block = room.block;
+        student.roomHistory.push({ roomNumber: room.roomNumber, block: room.block, allocatedAt: new Date() });
+        await student.save();
+
+        await sendInAppNotification({
+            title: "Room Allocation Updated",
+            message: `You have been allocated Room ${room.roomNumber} (${room.block}).`,
+            category: "Room",
+            priority: "Important",
+            targetRole: "student",
+            recipient: student._id,
+            author: req.user.id
         });
 
-        return res.status(200).json({
-            message: "Room allocated successfully",
-            room
+        await logAudit({
+            actor: req.user.id,
+            actorRole: req.user.role,
+            action: "ROOM_ALLOCATED",
+            category: "ROOM",
+            details: `Allocated Room ${room.roomNumber} to ${student.name}`,
+            ipAddress: req.ip
         });
+
+        return res.status(200).json({ message: "Room allocated successfully", room });
     } catch (error) {
-        console.error("Allocate Room Error:", error);
-        return res.status(500).json({
-            message: "Server error",
-            error: error.message
-        });
+        return res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
-// ==========================================
-// REQUEST ROOM ALLOCATION (STUDENT)
-// ==========================================
+// UPDATE ROOM MAINTENANCE / INSPECTION STATUS (STAFF)
+const updateRoomStatus = async (req, res) => {
+    try {
+        const { status, maintenanceNotes, inspectionRemarks } = req.body;
+        const room = await Room.findById(req.params.id);
+        if (!room) return res.status(404).json({ message: "Room not found" });
+
+        if (status && ["available", "full", "maintenance"].includes(status)) {
+            room.status = status;
+        }
+        if (maintenanceNotes !== undefined) room.maintenanceNotes = maintenanceNotes;
+        if (inspectionRemarks !== undefined) {
+            room.inspectionRemarks = inspectionRemarks;
+            room.lastInspectedAt = new Date();
+        }
+
+        await room.save();
+
+        await logAudit({
+            actor: req.user.id,
+            actorRole: req.user.role,
+            action: "ROOM_STATUS_UPDATED",
+            category: "ROOM",
+            details: `Updated Room ${room.roomNumber} status to ${room.status}`,
+            ipAddress: req.ip
+        });
+
+        return res.status(200).json({ message: "Room status updated", room });
+    } catch (error) {
+        return res.status(500).json({ message: "Server error", error: error.message });
+    }
+};
+
+// REQUEST ROOM ALLOCATION OR TRANSFER (STUDENT)
 const requestRoomAllocation = async (req, res) => {
     try {
         const { roomId, preferredSide, preferredView, bedNumber } = req.body;
         const studentId = req.user.id;
 
         const room = await Room.findById(roomId);
-        if (!room) {
-            return res.status(404).json({ message: "Selected room not found" });
+        if (!room) return res.status(404).json({ message: "Selected room not found" });
+        if (room.status === "maintenance") {
+            return res.status(400).json({ message: "Selected room is under maintenance" });
         }
-
         if (room.occupants.length >= room.capacity) {
             return res.status(400).json({ message: "Room is already full" });
         }
 
-        // Check if pending request exists
-        const pendingRequest = await RoomAllocation.findOne({
-            student: studentId,
-            status: "pending"
-        });
-
+        const pendingRequest = await RoomAllocation.findOne({ student: studentId, status: "pending" });
         if (pendingRequest) {
-            return res.status(400).json({
-                message: "You already have a pending room allocation request"
-            });
+            return res.status(400).json({ message: "You already have a pending room allocation request" });
         }
 
         const allocation = await RoomAllocation.create({
@@ -194,82 +205,73 @@ const requestRoomAllocation = async (req, res) => {
             status: "pending"
         });
 
-        return res.status(201).json({
-            message: "Room allocation request submitted successfully",
-            allocation
-        });
+        return res.status(201).json({ message: "Room allocation request submitted successfully", allocation });
     } catch (error) {
-        console.error("Request Room Allocation Error:", error);
-        return res.status(500).json({
-            message: "Server error",
-            error: error.message
-        });
+        return res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
-// ==========================================
-// GET ALLOCATION REQUESTS (WARDEN / ADMIN)
-// ==========================================
+// GET ALLOCATION REQUESTS (STAFF)
 const getAllocationRequests = async (req, res) => {
     try {
         const requests = await RoomAllocation.find()
             .populate("student", "name email studentId phone department year")
-            .populate("room", "roomNumber block floor capacity occupants")
+            .populate("room", "roomNumber block floor capacity occupants status")
             .sort({ createdAt: -1 });
-
-        return res.status(200).json({
-            count: requests.length,
-            requests
-        });
+        return res.status(200).json({ count: requests.length, requests });
     } catch (error) {
-        console.error("Get Allocation Requests Error:", error);
-        return res.status(500).json({
-            message: "Server error",
-            error: error.message
-        });
+        return res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
-// ==========================================
-// UPDATE ALLOCATION REQUEST (APPROVE/REJECT)
-// ==========================================
+// APPROVE / REJECT ALLOCATION REQUEST (STAFF)
 const updateAllocationRequest = async (req, res) => {
     try {
         const { id } = req.params;
         const { status, remarks } = req.body;
-
         if (!["approved", "rejected"].includes(status)) {
             return res.status(400).json({ message: "Status must be approved or rejected" });
         }
 
         const allocation = await RoomAllocation.findById(id).populate("room");
-        if (!allocation) {
-            return res.status(404).json({ message: "Allocation request not found" });
-        }
+        if (!allocation) return res.status(404).json({ message: "Allocation request not found" });
 
         if (status === "approved") {
             const room = await Room.findById(allocation.room._id);
+            if (!room || room.status === "maintenance") {
+                return res.status(400).json({ message: "Cannot approve: Room is unavailable or under maintenance" });
+            }
             if (room.occupants.length >= room.capacity) {
                 return res.status(400).json({ message: "Cannot approve: Room has reached maximum capacity" });
             }
 
-            // Remove student from any previous rooms
-            await Room.updateMany(
-                { occupants: allocation.student },
-                { $pull: { occupants: allocation.student }, $inc: { occupiedBeds: -1 } }
-            );
+            const student = await User.findById(allocation.student);
+            const prevRooms = await Room.find({ occupants: allocation.student });
+            for (const pr of prevRooms) {
+                pr.occupants = pr.occupants.filter(o => o.toString() !== allocation.student.toString());
+                pr.occupiedBeds = pr.occupants.length;
+                if (pr.status === "full" && pr.occupiedBeds < pr.capacity) pr.status = "available";
+                await pr.save();
+            }
 
-            // Add student to the requested room
             if (!room.occupants.includes(allocation.student)) {
                 room.occupants.push(allocation.student);
                 room.occupiedBeds = room.occupants.length;
+                if (room.occupiedBeds >= room.capacity) room.status = "full";
+                room.allocationHistory.push({ student: allocation.student, studentName: student?.name || "Student", action: "allocated" });
                 await room.save();
             }
 
-            await User.findByIdAndUpdate(allocation.student, {
-                roomNumber: room.roomNumber,
-                block: room.block
-            });
+            if (student) {
+                if (student.roomHistory && student.roomHistory.length > 0) {
+                    const last = student.roomHistory[student.roomHistory.length - 1];
+                    if (!last.vacatedAt) last.vacatedAt = new Date();
+                }
+                student.roomNumber = room.roomNumber;
+                student.block = room.block;
+                student.roomHistory.push({ roomNumber: room.roomNumber, block: room.block, allocatedAt: new Date() });
+                await student.save();
+            }
         }
 
         allocation.status = status;
@@ -277,16 +279,19 @@ const updateAllocationRequest = async (req, res) => {
         allocation.approvedBy = req.user.id;
         await allocation.save();
 
-        return res.status(200).json({
-            message: `Room allocation ${status} successfully`,
-            allocation
+        await sendInAppNotification({
+            title: `Room Request ${status === "approved" ? "Approved" : "Rejected"}`,
+            message: allocation.remarks,
+            category: "Room",
+            priority: "Important",
+            targetRole: "student",
+            recipient: allocation.student,
+            author: req.user.id
         });
+
+        return res.status(200).json({ message: `Room allocation ${status} successfully`, allocation });
     } catch (error) {
-        console.error("Update Allocation Request Error:", error);
-        return res.status(500).json({
-            message: "Server error",
-            error: error.message
-        });
+        return res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
@@ -295,6 +300,7 @@ module.exports = {
     getRooms,
     getMyRoom,
     allocateRoom,
+    updateRoomStatus,
     requestRoomAllocation,
     getAllocationRequests,
     updateAllocationRequest

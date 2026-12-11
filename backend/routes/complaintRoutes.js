@@ -1,27 +1,23 @@
-
 const express = require("express");
-
 const router = express.Router();
 
 const {
     createComplaint,
     getComplaints,
     getMyComplaints,
-    updateComplaint
+    updateComplaint,
+    submitComplaintFeedback,
+    getComplaintAnalytics
 } = require("../controllers/complaintController");
 
 const { protect, staffOnly } = require("../middleware/authMiddleware");
+const upload = require("../middleware/uploadMiddleware");
 
-// Student - create complaint
-router.post("/", protect, createComplaint);
-
-// Staff (Warden / Director / Admin) - get all complaints
+router.post("/", protect, upload.single("image"), createComplaint);
 router.get("/", protect, staffOnly, getComplaints);
-
-// Student - get own complaints
+router.get("/analytics", protect, staffOnly, getComplaintAnalytics);
 router.get("/my", protect, getMyComplaints);
-
-// Staff - update complaint status & response
 router.put("/:id", protect, staffOnly, updateComplaint);
+router.put("/:id/feedback", protect, submitComplaintFeedback);
 
 module.exports = router;

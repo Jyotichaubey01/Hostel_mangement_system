@@ -3,15 +3,18 @@ const router = express.Router();
 
 const {
     getWeeklyMenu,
-    updateMenuDay
+    updateMenuDay,
+    submitMessFeedback,
+    addMessExpense,
+    getMessReports
 } = require("../controllers/messController");
 
 const { protect, staffOnly } = require("../middleware/authMiddleware");
 
-// View weekly menu (All users)
 router.get("/", protect, getWeeklyMenu);
-
-// Update daily menu (Staff only)
 router.put("/:day", protect, staffOnly, updateMenuDay);
+router.post("/feedback", protect, submitMessFeedback);
+router.post("/expense", protect, staffOnly, addMessExpense);
+router.get("/reports", protect, staffOnly, getMessReports);
 
 module.exports = router;

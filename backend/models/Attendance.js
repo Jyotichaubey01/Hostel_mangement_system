@@ -5,7 +5,8 @@ const attendanceSchema = new mongoose.Schema(
         student: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
-            required: true
+            required: true,
+            index: true
         },
         date: {
             type: Date,
@@ -13,7 +14,7 @@ const attendanceSchema = new mongoose.Schema(
         },
         status: {
             type: String,
-            enum: ["Present", "Absent", "On Leave", "Late"],
+            enum: ["Present", "Absent", "On Leave", "Late", "Exited"],
             default: "Present"
         },
         checkInTime: {
@@ -27,6 +28,40 @@ const attendanceSchema = new mongoose.Schema(
         markedBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User"
+        },
+        // Entry / Exit & Face Recognition fields
+        eventType: {
+            type: String,
+            enum: ["DAILY", "ENTRY", "EXIT"],
+            default: "DAILY",
+            index: true
+        },
+        timestamp: {
+            type: Date,
+            default: Date.now,
+            index: true
+        },
+        verificationMethod: {
+            type: String,
+            enum: ["MANUAL", "QR", "FACE_RECOGNITION", "MANUAL_FALLBACK"],
+            default: "MANUAL"
+        },
+        verificationStatus: {
+            type: String,
+            enum: ["SUCCESS", "FAILED", "PENDING_REVIEW"],
+            default: "SUCCESS"
+        },
+        matchDistance: {
+            type: Number,
+            default: null
+        },
+        failureReason: {
+            type: String,
+            default: ""
+        },
+        deviceInfo: {
+            userAgent: { type: String, default: "" },
+            ipAddress: { type: String, default: "" }
         }
     },
     {
@@ -34,7 +69,7 @@ const attendanceSchema = new mongoose.Schema(
     }
 );
 
-// Compound index to prevent duplicate attendance entry for same student on same date
 attendanceSchema.index({ student: 1, date: 1 });
+attendanceSchema.index({ eventType: 1, timestamp: -1 });
 
 module.exports = mongoose.model("Attendance", attendanceSchema);

@@ -1,26 +1,37 @@
 const express = require("express");
-
 const router = express.Router();
 
-// Controllers
 const {
     registerUser,
     loginUser,
+    changePassword,
+    requestPasswordReset,
+    resetPassword,
     getProfile,
-    updateProfile
+    updateProfile,
+    uploadProfilePhoto,
+    getUsers,
+    createUserByStaff,
+    updateUserByStaff,
+    deleteUserByStaff
 } = require("../controllers/authController");
 
-// Authentication middleware
-const { protect } = require("../middleware/authMiddleware");
+const { protect, staffOnly } = require("../middleware/authMiddleware");
+const upload = require("../middleware/uploadMiddleware");
 
-// Register
 router.post("/register", registerUser);
-
-// Login
 router.post("/login", loginUser);
+router.post("/forgot-password", requestPasswordReset);
+router.post("/reset-password", resetPassword);
 
-// User Profile (for student ID card and details)
+router.put("/change-password", protect, changePassword);
 router.get("/profile", protect, getProfile);
 router.put("/profile", protect, updateProfile);
+router.post("/profile-photo", protect, upload.single("photo"), uploadProfilePhoto);
+
+router.get("/users", protect, staffOnly, getUsers);
+router.post("/users", protect, staffOnly, createUserByStaff);
+router.put("/users/:id", protect, staffOnly, updateUserByStaff);
+router.delete("/users/:id", protect, staffOnly, deleteUserByStaff);
 
 module.exports = router;

@@ -12,11 +12,17 @@ import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import ChangePassword from "./pages/ChangePassword";
 import AdminDashboard from "./pages/AdminDashboard";
+import WardenDashboard from "./pages/WardenDashboard";
+import DirectorDashboard from "./pages/DirectorDashboard";
+import ParentDashboard from "./pages/ParentDashboard";
 import LeaveManagement from "./pages/LeaveManagement";
 import VisitorManagement from "./pages/VisitorManagement";
 import MessManagement from "./pages/MessManagement";
 import StudentAttendance from "./pages/StudentAttendance";
 import StudentIdCard from "./pages/StudentIdCard";
+import FaceRegistration from "./pages/FaceRegistration";
+import FaceAttendance from "./pages/FaceAttendance";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
     return (
@@ -26,24 +32,27 @@ function App() {
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<Login />} />
 
-                {/* Student Pages */}
-                <Route path="/student" element={<StudentDashboard />} />
-                <Route path="/student/room" element={<MyRoom />} />
-                <Route path="/student/complaints" element={<Complaints />} />
-                <Route path="/student/fees" element={<Fees />} />
-                <Route path="/student/leaves" element={<LeaveManagement />} />
-                <Route path="/student/visitors" element={<VisitorManagement />} />
-                <Route path="/student/mess" element={<MessManagement />} />
-                <Route path="/student/attendance" element={<StudentAttendance />} />
-                <Route path="/student/id-card" element={<StudentIdCard />} />
-                <Route path="/student/profile" element={<Profile />} />
-                <Route path="/student/settings" element={<Settings />} />
-                <Route path="/student/change-password" element={<ChangePassword />} />
+                {/* Student Pages (Protected) */}
+                <Route path="/student" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><StudentDashboard /></ProtectedRoute>} />
+                <Route path="/student/room" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><MyRoom /></ProtectedRoute>} />
+                <Route path="/student/complaints" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><Complaints /></ProtectedRoute>} />
+                <Route path="/student/fees" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><Fees /></ProtectedRoute>} />
+                <Route path="/student/leaves" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><LeaveManagement /></ProtectedRoute>} />
+                <Route path="/student/visitors" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><VisitorManagement /></ProtectedRoute>} />
+                <Route path="/student/mess" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><MessManagement /></ProtectedRoute>} />
+                <Route path="/student/attendance" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><StudentAttendance /></ProtectedRoute>} />
+                <Route path="/student/face-register" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><FaceRegistration /></ProtectedRoute>} />
+                <Route path="/student/face-attendance" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><FaceAttendance /></ProtectedRoute>} />
+                <Route path="/student/id-card" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><StudentIdCard /></ProtectedRoute>} />
+                <Route path="/student/profile" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><Profile /></ProtectedRoute>} />
+                <Route path="/student/settings" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><Settings /></ProtectedRoute>} />
+                <Route path="/student/change-password" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><ChangePassword /></ProtectedRoute>} />
 
-                {/* Warden & Director Placeholder Routes (Admin Dashboard fallback for now) */}
-                <Route path="/warden" element={<AdminDashboard />} />
-                <Route path="/director" element={<AdminDashboard />} />
-                <Route path="/admin" element={<AdminDashboard />} />
+                {/* Warden & Director Dedicated Routes (Protected) */}
+                <Route path="/warden" element={<ProtectedRoute allowedRoles={["warden", "director", "admin"]}><WardenDashboard /></ProtectedRoute>} />
+                <Route path="/director" element={<ProtectedRoute allowedRoles={["director", "admin"]}><DirectorDashboard /></ProtectedRoute>} />
+                <Route path="/parent" element={<ProtectedRoute allowedRoles={["parent"]}><ParentDashboard /></ProtectedRoute>} />
+                <Route path="/admin" element={<ProtectedRoute allowedRoles={["admin", "director", "warden"]}><AdminDashboard /></ProtectedRoute>} />
 
                 {/* Fallback */}
                 <Route path="*" element={<Navigate to="/" replace />} />

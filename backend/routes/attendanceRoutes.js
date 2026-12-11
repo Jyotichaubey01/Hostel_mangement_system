@@ -3,19 +3,18 @@ const router = express.Router();
 
 const {
     markAttendance,
+    qrCheckIn,
     getMyAttendance,
-    getAttendanceByDate
+    getAttendanceByDate,
+    getAttendanceSummary
 } = require("../controllers/attendanceController");
 
 const { protect, staffOnly } = require("../middleware/authMiddleware");
 
-// Student check personal attendance
 router.get("/my", protect, getMyAttendance);
-
-// Staff get attendance for a date
+router.post("/qr-checkin", protect, qrCheckIn);
 router.get("/daily", protect, staffOnly, getAttendanceByDate);
-
-// Staff mark attendance
+router.get("/summary", protect, staffOnly, getAttendanceSummary);
 router.post("/mark", protect, staffOnly, markAttendance);
 
 module.exports = router;

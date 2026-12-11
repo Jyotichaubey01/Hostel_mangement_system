@@ -1,4 +1,3 @@
-
 const mongoose = require('mongoose');
 
 const roomSchema = new mongoose.Schema({
@@ -23,9 +22,22 @@ const roomSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
-  floor: {
-    type: Number,
-    required: true,
+  status: {
+    type: String,
+    enum: ['available', 'full', 'maintenance'],
+    default: 'available',
+  },
+  maintenanceNotes: {
+    type: String,
+    default: '',
+  },
+  lastInspectedAt: {
+    type: Date,
+    default: null,
+  },
+  inspectionRemarks: {
+    type: String,
+    default: '',
   },
   side: {
     type: String,
@@ -45,6 +57,14 @@ const roomSchema = new mongoose.Schema({
     {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
+    },
+  ],
+  allocationHistory: [
+    {
+      student: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      studentName: String,
+      action: { type: String, enum: ['allocated', 'transferred', 'vacated'], default: 'allocated' },
+      date: { type: Date, default: Date.now },
     },
   ],
   type: {

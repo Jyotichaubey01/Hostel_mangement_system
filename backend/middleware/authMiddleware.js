@@ -39,11 +39,6 @@ const protect = (req, res, next) => {
         // Attach user information to request
         req.user = decoded;
 
-        console.log("Authenticated user:", {
-            id: decoded.id,
-            role: decoded.role
-        });
-
         next();
     } catch (error) {
         console.log("JWT Error:", error.message);

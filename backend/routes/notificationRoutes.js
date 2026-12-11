@@ -4,18 +4,17 @@ const router = express.Router();
 const {
     createNotification,
     getNotifications,
+    markAsRead,
+    markAllAsRead,
     deleteNotification
 } = require("../controllers/notificationController");
 
 const { protect, staffOnly } = require("../middleware/authMiddleware");
 
-// View notices (All authenticated users)
 router.get("/", protect, getNotifications);
-
-// Publish notice (Staff only)
+router.put("/read-all", protect, markAllAsRead);
+router.put("/:id/read", protect, markAsRead);
 router.post("/", protect, staffOnly, createNotification);
-
-// Delete notice (Staff only)
 router.delete("/:id", protect, staffOnly, deleteNotification);
 
 module.exports = router;

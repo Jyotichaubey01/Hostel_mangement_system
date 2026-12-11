@@ -57,10 +57,15 @@ const getFees = async (req, res) => {
 // Get fees for a particular student
 const getStudentFees = async (req, res) => {
     try {
+        const isStaff = ["admin", "warden", "director"].includes(req.user.role);
+        if (!isStaff && req.params.studentId !== req.user.id) {
+            return res.status(403).json({ message: "Access denied" });
+        }
+
         const fees = await Fee.find({
             student: req.params.studentId
         })
-            .populate("student", "name email role")
+            .populate("student", "name email role studentId roomNumber")
             .sort({ dueDate: 1 });
 
         res.status(200).json({
@@ -85,6 +90,13 @@ const payFee = async (req, res) => {
         if (!fee) {
             return res.status(404).json({
                 message: "Fee not found"
+            });
+        }
+
+        const isStaff = ["admin", "warden", "director"].includes(req.user.role);
+        if (!isStaff && fee.student.toString() !== req.user.id) {
+            return res.status(403).json({
+                message: "Access denied: cannot pay another student's fee"
             });
         }
 

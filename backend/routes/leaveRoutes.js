@@ -5,21 +5,16 @@ const {
     applyLeave,
     getMyLeaves,
     getAllLeaves,
-    updateLeaveStatus
+    updateLeaveStatus,
+    verifyGatePass
 } = require("../controllers/leaveController");
 
 const { protect, staffOnly } = require("../middleware/authMiddleware");
 
-// Student apply for leave
 router.post("/", protect, applyLeave);
-
-// Student view own leaves
 router.get("/my", protect, getMyLeaves);
-
-// Staff view all leaves
 router.get("/", protect, staffOnly, getAllLeaves);
-
-// Staff approve/reject leave
 router.put("/:id/status", protect, staffOnly, updateLeaveStatus);
+router.put("/:id/gatepass", protect, staffOnly, verifyGatePass);
 
 module.exports = router;

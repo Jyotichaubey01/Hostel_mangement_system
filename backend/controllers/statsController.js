@@ -5,66 +5,189 @@ const Fee = require("../models/Fee");
 const Leave = require("../models/Leave");
 const Visitor = require("../models/Visitor");
 const Attendance = require("../models/Attendance");
+const MessFeedback = require("../models/MessFeedback");
+
+const getDateRangeFilter = (range, from, to) => {
+    const now = new Date();
+    let start = null;
+    let end = new Date();
+
+    if (range === "daily") {
+        start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    } else if (range === "weekly") {
+        start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    } else if (range === "monthly") {
+        start = new Date(now.getFullYear(), now.getMonth(), 1);
+    } else if (range === "yearly") {
+        start = new Date(now.getFullYear(), 0, 1);
+    } else if (range === "custom" && from) {
+        start = new Date(from);
+        if (to) {
+            end = new Date(to);
+            end.setHours(23, 59, 59, 999);
+        }
+    }
+
+    return start ? { $gte: start, $lte: end } : null;
+};
+
+const monthLabel = (d) => {
+    const dt = new Date(d);
+    return dt.toLocaleString("en-US", { month: "short", year: "2-digit" });
+};
 
 const getDashboardStats = async (req, res) => {
     try {
+        const { range = "all", from, to } = req.query;
+        const createdFilter = getDateRangeFilter(range, from, to);
+        const dateQuery = createdFilter ? { createdAt: createdFilter } : {};
+        const attDateQuery = createdFilter ? { date: createdFilter } : {};
+
         const [
-            totalStudents,
-            totalWardens,
+            students,
+            wardens,
             rooms,
             complaints,
             fees,
             leaves,
-            visitors
+            visitors,
+            attendanceRecords,
+            messRecords
         ] = await Promise.all([
-            User.countDocuments({ role: "student" }),
-            User.countDocuments({ role: "warden" }),
+            User.find({ role: "student", ...dateQuery }).select("name email studentId status admissionDate createdAt"),
+            User.find({ role: "warden" }).select("name email phone department block"),
             Room.find(),
-            Complaint.find(),
-            Fee.find(),
-            Leave.find(),
-            Visitor.find()
+            Complaint.find(dateQuery),
+            Fee.find(dateQuery).populate("student", "name studentId email roomNumber"),
+            Leave.find(dateQuery),
+            Visitor.find(dateQuery),
+            Attendance.find(attDateQuery),
+            MessFeedback.find(dateQuery)
         ]);
 
         // Room calculation
         const totalRooms = rooms.length;
         let totalCapacity = 0;
         let totalOccupiedBeds = 0;
+        const blockMap = {};
 
         rooms.forEach(r => {
-            totalCapacity += r.capacity || 0;
-            totalOccupiedBeds += (r.occupants ? r.occupants.length : (r.occupiedBeds || 0));
+            const cap = r.capacity || 0;
+            const occ = r.occupants ? r.occupants.length : (r.occupiedBeds || 0);
+            totalCapacity += cap;
+            totalOccupiedBeds += occ;
+
+            const blockName = r.block || "Unassigned";
+            if (!blockMap[blockName]) {
+                blockMap[blockName] = { block: blockName, rooms: 0, capacity: 0, occupied: 0 };
+            }
+            blockMap[blockName].rooms += 1;
+            blockMap[blockName].capacity += cap;
+            blockMap[blockName].occupied += occ;
         });
 
-        const occupiedRooms = rooms.filter(r => (r.occupants && r.occupants.length >= r.capacity)).length;
+        const occupiedRooms = rooms.filter(r => (r.occupants ? r.occupants.length : (r.occupiedBeds || 0)) >= (r.capacity || 1)).length;
         const availableRooms = totalRooms - occupiedRooms;
         const availableBeds = Math.max(0, totalCapacity - totalOccupiedBeds);
         const occupancyRate = totalCapacity > 0 ? Math.round((totalOccupiedBeds / totalCapacity) * 100) : 0;
 
-        // Complaint calculation
+        const blockBreakdown = Object.values(blockMap).map(b => ({
+            ...b,
+            rate: b.capacity > 0 ? Math.round((b.occupied / b.capacity) * 100) : 0
+        }));
+
+        // Monthly student admissions
+        const admissionMap = {};
+        students.forEach(s => {
+            const lbl = monthLabel(s.admissionDate || s.createdAt);
+            admissionMap[lbl] = (admissionMap[lbl] || 0) + 1;
+        });
+        const monthlyAdmissions = Object.entries(admissionMap).map(([month, count]) => ({ month, count }));
+
+        // Complaints
         const totalComplaints = complaints.length;
         const pendingComplaints = complaints.filter(c => c.status === "pending").length;
         const inProgressComplaints = complaints.filter(c => c.status === "in-progress").length;
         const resolvedComplaints = complaints.filter(c => c.status === "resolved").length;
 
-        // Complaint by category breakdown
+        const resolvedWithDates = complaints.filter(c => c.status === "resolved" && c.resolvedAt);
+        const avgResolutionHours = resolvedWithDates.length > 0
+            ? Number((resolvedWithDates.reduce((s, c) => s + (new Date(c.resolvedAt) - new Date(c.createdAt)) / 3600000, 0) / resolvedWithDates.length).toFixed(1))
+            : 0;
+
         const categoryMap = {};
         complaints.forEach(c => {
             const cat = c.category || "Other";
             categoryMap[cat] = (categoryMap[cat] || 0) + 1;
         });
 
-        // Fee stats
+        // Fee stats & monthly fee collection
         const totalFeeAmount = fees.reduce((sum, f) => sum + (f.amount || 0), 0);
         const collectedFeeAmount = fees.filter(f => f.status === "paid").reduce((sum, f) => sum + (f.amount || 0), 0);
         const pendingFeeAmount = totalFeeAmount - collectedFeeAmount;
+        const paidFeeCount = fees.filter(f => f.status === "paid").length;
+        const pendingFeeCount = fees.filter(f => f.status === "pending").length;
 
-        // Leave stats
-        const pendingLeaves = leaves.filter(l => l.status === "pending").length;
-        const approvedLeaves = leaves.filter(l => l.status === "approved").length;
+        const feeMonthMap = {};
+        fees.forEach(f => {
+            const lbl = monthLabel(f.paymentDate || f.dueDate || f.createdAt);
+            if (!feeMonthMap[lbl]) feeMonthMap[lbl] = { month: lbl, collected: 0, pending: 0 };
+            if (f.status === "paid") feeMonthMap[lbl].collected += f.amount || 0;
+            else feeMonthMap[lbl].pending += f.amount || 0;
+        });
+        const monthlyFeeCollection = Object.values(feeMonthMap);
 
-        // Visitor stats
-        const visitorsInside = visitors.filter(v => v.status === "Inside").length;
+        const defaulters = fees
+            .filter(f => f.status === "pending" && new Date(f.dueDate) < new Date())
+            .map(f => ({
+                id: f._id,
+                studentName: f.student?.name || "Unknown",
+                studentId: f.student?.studentId || "-",
+                roomNumber: f.student?.roomNumber || "-",
+                amount: f.amount,
+                dueDate: f.dueDate,
+                feeType: f.feeType
+            }));
+
+        // Leave stats & overdue returns
+        const now = new Date();
+        const overdueReturns = leaves.filter(l => l.status === "approved" && !l.returnConfirmed && new Date(l.toDate) < now).length;
+
+        // Attendance stats & trends
+        const totalAttendanceEntries = attendanceRecords.length;
+        const presentEntries = attendanceRecords.filter(a => a.status === "Present").length;
+        const absentEntries = attendanceRecords.filter(a => a.status === "Absent").length;
+        const onLeaveEntries = attendanceRecords.filter(a => a.status === "On Leave").length;
+        const attendanceRate = totalAttendanceEntries > 0
+            ? Number(((presentEntries / totalAttendanceEntries) * 100).toFixed(1))
+            : 0;
+
+        const attDayMap = {};
+        attendanceRecords.forEach(a => {
+            const dStr = new Date(a.date).toISOString().split("T")[0];
+            if (!attDayMap[dStr]) attDayMap[dStr] = { date: dStr, present: 0, absent: 0, leave: 0 };
+            if (a.status === "Present") attDayMap[dStr].present += 1;
+            else if (a.status === "Absent") attDayMap[dStr].absent += 1;
+            else attDayMap[dStr].leave += 1;
+        });
+        const attendanceTrends = Object.values(attDayMap).sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
+
+        // Mess feedback & expense stats
+        const messFeedbacks = messRecords.filter(m => m.type === "feedback");
+        const messExpenses = messRecords.filter(m => m.type === "expense");
+        const avgMessRating = messFeedbacks.length > 0
+            ? Number((messFeedbacks.reduce((s, m) => s + (m.rating || 0), 0) / messFeedbacks.length).toFixed(1))
+            : 0;
+        const totalMessExpense = messExpenses.reduce((s, m) => s + (m.expenseAmount || 0), 0);
+
+        const wardenList = wardens.map(w => ({
+            id: w._id,
+            name: w.name,
+            email: w.email,
+            phone: w.phone || "Not provided",
+            department: w.department || "Hostel Administration",
+            assignedBlock: w.block || "All Blocks"
+        }));
 
         res.status(200).json({
             rooms: {
@@ -74,33 +197,57 @@ const getDashboardStats = async (req, res) => {
                 totalCapacity,
                 totalOccupiedBeds,
                 availableBeds,
-                occupancyRate
+                occupancyRate,
+                blockBreakdown
             },
             users: {
-                totalStudents,
-                totalWardens
+                totalStudents: students.length,
+                activeStudents: students.filter(s => s.status !== "inactive").length,
+                totalWardens: wardens.length,
+                wardenList,
+                monthlyAdmissions
             },
             complaints: {
                 total: totalComplaints,
                 pending: pendingComplaints,
                 inProgress: inProgressComplaints,
                 resolved: resolvedComplaints,
+                avgResolutionHours,
                 byCategory: categoryMap
             },
             fees: {
                 totalAmount: totalFeeAmount,
                 collectedAmount: collectedFeeAmount,
                 pendingAmount: pendingFeeAmount,
-                collectionRate: totalFeeAmount > 0 ? Math.round((collectedFeeAmount / totalFeeAmount) * 100) : 0
+                paidCount: paidFeeCount,
+                pendingCount: pendingFeeCount,
+                collectionRate: totalFeeAmount > 0 ? Math.round((collectedFeeAmount / totalFeeAmount) * 100) : 0,
+                monthlyFeeCollection,
+                defaulters
             },
             leaves: {
                 total: leaves.length,
-                pending: pendingLeaves,
-                approved: approvedLeaves
+                pending: leaves.filter(l => l.status === "pending").length,
+                approved: leaves.filter(l => l.status === "approved").length,
+                rejected: leaves.filter(l => l.status === "rejected").length,
+                overdueReturns
             },
             visitors: {
                 total: visitors.length,
-                inside: visitorsInside
+                inside: visitors.filter(v => v.status === "Inside").length
+            },
+            attendance: {
+                totalEntries: totalAttendanceEntries,
+                presentEntries,
+                absentEntries,
+                onLeaveEntries,
+                attendanceRate,
+                trends: attendanceTrends
+            },
+            mess: {
+                avgRating: avgMessRating,
+                feedbackCount: messFeedbacks.length,
+                totalExpense: totalMessExpense
             }
         });
     } catch (error) {

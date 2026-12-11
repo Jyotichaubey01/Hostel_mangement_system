@@ -9,7 +9,7 @@ const leaveSchema = new mongoose.Schema(
         },
         leaveType: {
             type: String,
-            enum: ["Home Visit", "Medical Leave", "Academic / Seminar", "Emergency", "Other"],
+            enum: ["Home Visit", "Medical Leave", "Academic / Seminar", "Academic Event", "Personal", "Emergency", "Other"],
             default: "Home Visit"
         },
         fromDate: {
@@ -34,6 +34,10 @@ const leaveSchema = new mongoose.Schema(
             type: String,
             required: true
         },
+        parentContact: {
+            type: String,
+            default: ""
+        },
         status: {
             type: String,
             enum: ["pending", "approved", "rejected"],
@@ -46,6 +50,27 @@ const leaveSchema = new mongoose.Schema(
         reviewedBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User"
+        },
+        gatePassId: {
+            type: String,
+            default: ""
+        },
+        exitTime: {
+            type: Date,
+            default: null
+        },
+        returnTime: {
+            type: Date,
+            default: null
+        },
+        returnConfirmed: {
+            type: Boolean,
+            default: false
+        },
+        verifiedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null
         }
     },
     {

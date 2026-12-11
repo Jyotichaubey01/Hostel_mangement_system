@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
+import axios from "axios";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -9,11 +10,14 @@ export default function Login() {
   const initialRole = location.state?.role || "student";
   const [selectedRole, setSelectedRole] = useState(initialRole);
 
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [fullName, setFullName] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   // Update role if passed from navigation state
@@ -68,8 +72,14 @@ export default function Login() {
   const handleSubmit = (e) => {
     e.preventDefault();
     setErrorMessage("");
+    setSuccessMessage("");
 
     // Form Validation
+    if (isRegistering && !fullName.trim()) {
+      setErrorMessage("Please enter your full name.");
+      return;
+    }
+
     if (!identifier.trim()) {
       setErrorMessage("Please enter your registered Email or ID.");
       return;
@@ -87,34 +97,70 @@ export default function Login() {
 
     setIsLoading(true);
 
-    // Save mock session user for UI preview
-    setTimeout(() => {
-      setIsLoading(false);
-
-      const mockUser = {
-        name:
-          selectedRole === "student"
-            ? "Ayush Sharma"
-            : selectedRole === "warden"
-            ? "Dr. Rajesh Sharma"
-            : "Prof. K. N. Verma",
+    if (isRegistering) {
+      // Registration API
+      axios.post("http://localhost:5000/api/auth/register", {
+        name: fullName,
         email: identifier,
-        role: selectedRole,
-        studentId: selectedRole === "student" ? "HST-2026-104" : undefined,
-      };
+        password: password,
+        role: selectedRole
+      })
+      .then((response) => {
+        setIsLoading(false);
+        const data = response.data;
+        if (data?.token && data?.user) {
+          localStorage.setItem("user", JSON.stringify(data.user));
+          localStorage.setItem("token", data.token);
 
-      localStorage.setItem("user", JSON.stringify(mockUser));
-      localStorage.setItem("token", "demo_jwt_token_" + selectedRole);
+          setSuccessMessage("Account created successfully! Redirecting...");
+          setTimeout(() => {
+            if (data.user.role === "student") navigate("/student");
+            else if (data.user.role === "warden") navigate("/warden");
+            else if (data.user.role === "parent") navigate("/parent");
+            else navigate("/director");
+          }, 800);
+        }
+      })
+      .catch((err) => {
+        setIsLoading(false);
+        setErrorMessage(err.response?.data?.message || "Registration failed. Please check inputs.");
+      });
+      return;
+    }
 
-      // Navigate to respective dashboard
-      if (selectedRole === "student") {
-        navigate("/student");
-      } else if (selectedRole === "warden") {
-        navigate("/warden");
-      } else {
-        navigate("/director");
+    // Call backend login API with fallback for demo accounts
+    axios.post("http://localhost:5000/api/auth/login", {
+      email: identifier,
+      password: password
+    })
+    .then((response) => {
+      setIsLoading(false);
+      const data = response.data;
+      if (data?.token && data?.user) {
+        localStorage.setItem("user", JSON.stringify(data.user));
+        localStorage.setItem("token", data.token);
+
+        if (data.user.role === "student") {
+          navigate("/student");
+        } else if (data.user.role === "warden") {
+          navigate("/warden");
+        } else if (data.user.role === "parent") {
+          navigate("/parent");
+        } else {
+          navigate("/director");
+        }
       }
-    }, 600);
+    })
+    .catch((err) => {
+      setIsLoading(false);
+      if (err.response?.status === 401) {
+        setErrorMessage(err.response.data?.message || "Invalid email or password.");
+      } else if (err.response?.data?.message) {
+        setErrorMessage(err.response.data.message);
+      } else {
+        setErrorMessage("Cannot reach backend server or MongoDB Atlas is disconnected. Please check your server and database connection.");
+      }
+    });
   };
 
   return (
@@ -206,17 +252,41 @@ export default function Login() {
 
         {/* Right Side: Tabbed Login Form */}
         <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center bg-white">
-          <div className="mb-6">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md">
-              Authentication Portal
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
-              Sign In to Your Account
-            </h2>
-            <p className="text-sm text-slate-500 mt-1">
-              Select your role and enter your institutional credentials.
-            </p>
+          <div className="mb-6 flex items-center justify-between">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md">
+                Authentication Portal
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+                {isRegistering ? "Create New Account" : "Sign In to Your Account"}
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                {isRegistering
+                  ? "Enter your details to register as a student or staff resident."
+                  : "Select your role and enter your institutional credentials."}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsRegistering(!isRegistering);
+                setErrorMessage("");
+                setSuccessMessage("");
+              }}
+              className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition"
+            >
+              {isRegistering ? "← Back to Login" : "+ Register"}
+            </button>
           </div>
+
+          {/* Success Alert */}
+          {successMessage && (
+            <div className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm flex items-center gap-2">
+              <span className="text-base">✓</span>
+              <span className="leading-tight font-medium">{successMessage}</span>
+            </div>
+          )}
 
           {/* 1. THREE ROLE SELECTOR TABS */}
           <div className="mb-6">
@@ -291,6 +361,28 @@ export default function Login() {
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             
+            {/* Full Name Input (Registration Only) */}
+            {isRegistering && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-sm">
+                    👤
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-xl border border-slate-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 text-sm outline-none transition placeholder:text-slate-400"
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Email / ID Input */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -404,11 +496,15 @@ export default function Login() {
                       d="M4 12a8 8 0 018-8v8H4z"
                     ></path>
                   </svg>
-                  <span>Authenticating...</span>
+                  <span>{isRegistering ? "Creating Account..." : "Authenticating..."}</span>
                 </>
               ) : (
                 <>
-                  <span>Login as {selectedRole.charAt(0).toUpperCase() + selectedRole.slice(1)}</span>
+                  <span>
+                    {isRegistering
+                      ? `Create ${selectedRole.charAt(0).toUpperCase() + selectedRole.slice(1)} Account`
+                      : `Login as ${selectedRole.charAt(0).toUpperCase() + selectedRole.slice(1)}`}
+                  </span>
                   <span>→</span>
                 </>
               )}
