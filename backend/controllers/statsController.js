@@ -6,6 +6,8 @@ const Leave = require("../models/Leave");
 const Visitor = require("../models/Visitor");
 const Attendance = require("../models/Attendance");
 const MessFeedback = require("../models/MessFeedback");
+const HostelStatus = require("../models/HostelStatus");
+const AuditLog = require("../models/AuditLog");
 
 const getDateRangeFilter = (range, from, to) => {
     const now = new Date();
@@ -52,9 +54,11 @@ const getDashboardStats = async (req, res) => {
             leaves,
             visitors,
             attendanceRecords,
-            messRecords
+            messRecords,
+            hostelStatuses,
+            recentAuditLogs
         ] = await Promise.all([
-            User.find({ role: "student", ...dateQuery }).select("name email studentId status admissionDate createdAt"),
+            User.find({ role: "student", ...dateQuery }).select("name email studentId status roomNumber block admissionDate createdAt").sort({ createdAt: -1 }),
             User.find({ role: "warden" }).select("name email phone department block"),
             Room.find(),
             Complaint.find(dateQuery),
@@ -62,7 +66,9 @@ const getDashboardStats = async (req, res) => {
             Leave.find(dateQuery),
             Visitor.find(dateQuery),
             Attendance.find(attDateQuery),
-            MessFeedback.find(dateQuery)
+            MessFeedback.find(dateQuery),
+            HostelStatus.find(),
+            AuditLog.find().populate("actor", "name role").sort({ createdAt: -1 }).limit(8)
         ]);
 
         // Room calculation
@@ -189,6 +195,23 @@ const getDashboardStats = async (req, res) => {
             assignedBlock: w.block || "All Blocks"
         }));
 
+        const insideCount = hostelStatuses.filter(s => s.currentStatus === "INSIDE").length;
+        const outsideCount = hostelStatuses.filter(s => s.currentStatus === "OUTSIDE").length;
+
+        const girlsRooms = rooms.filter(r => (r.block || "").toLowerCase().includes("girl") || (r.hostelName || "").toLowerCase().includes("girl"));
+        const otherRooms = rooms.filter(r => !((r.block || "").toLowerCase().includes("girl") || (r.hostelName || "").toLowerCase().includes("girl")));
+        const sumCap = (arr) => arr.reduce((s, r) => s + (r.capacity || 0), 0);
+        const sumOcc = (arr) => arr.reduce((s, r) => s + (r.occupants ? r.occupants.length : (r.occupiedBeds || 0)), 0);
+
+        const monthlyAttMap = {};
+        attendanceRecords.forEach(a => {
+            const lbl = monthLabel(a.date || a.createdAt);
+            if (!monthlyAttMap[lbl]) monthlyAttMap[lbl] = { month: lbl, present: 0, absent: 0, leave: 0 };
+            if (a.status === "present") monthlyAttMap[lbl].present += 1;
+            else if (a.status === "absent") monthlyAttMap[lbl].absent += 1;
+            else if (a.status === "leave") monthlyAttMap[lbl].leave += 1;
+        });
+
         res.status(200).json({
             rooms: {
                 totalRooms,
@@ -198,15 +221,27 @@ const getDashboardStats = async (req, res) => {
                 totalOccupiedBeds,
                 availableBeds,
                 occupancyRate,
-                blockBreakdown
+                blockBreakdown,
+                genderBreakdown: {
+                    girlsHostel: { rooms: girlsRooms.length, capacity: sumCap(girlsRooms), occupied: sumOcc(girlsRooms) },
+                    otherHostels: { rooms: otherRooms.length, capacity: sumCap(otherRooms), occupied: sumOcc(otherRooms) }
+                }
+            },
+            gateStatus: {
+                insideCount,
+                outsideCount,
+                totalTracked: hostelStatuses.length
             },
             users: {
                 totalStudents: students.length,
                 activeStudents: students.filter(s => s.status !== "inactive").length,
                 totalWardens: wardens.length,
                 wardenList,
-                monthlyAdmissions
+                monthlyAdmissions,
+                recentRegistrations: students.slice(0, 5)
             },
+            recentActivities: recentAuditLogs,
+            monthlyAttendance: Object.values(monthlyAttMap),
             complaints: {
                 total: totalComplaints,
                 pending: pendingComplaints,

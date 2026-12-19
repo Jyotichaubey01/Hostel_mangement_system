@@ -78,7 +78,56 @@ const updateHostelInfo = async (req, res) => {
     }
 };
 
+// Get Mother Teresa Girls Hostel official details (public)
+const getGirlsHostelInfo = async (req, res) => {
+    try {
+        return res.status(200).json({
+            hostelName: "Mother Teresa Girls Hostel",
+            capacity: 138,
+            location: "Inside the institute campus (KIT).",
+            erpUrl: "https://www.kit.ac.in/pay-fee/",
+            facilities: [
+                "Induction cooktop for preparing snacks.",
+                "Recreational courtyard.",
+                "Washing machine.",
+                "Television.",
+                "Female faculty accommodation.",
+                "Supervised and secure recreational space."
+            ],
+            management: [
+                { role: "Director", name: "Prof. Dr. Brajesh Varshney" },
+                { role: "Faculty In-charge", name: "Ms. Parul Potlia", email: "parul.potlia@kit.ac.in" },
+                { role: "Warden", name: "Ms. Preeti" },
+                { role: "Student Representatives", name: "Elected Hostel Student Representatives" }
+            ],
+            fees: {
+                nonAc: 73000,
+                ac: 90000,
+                currency: "INR",
+                includesMess: true
+            },
+            rules: [
+                "Fees are payable annually.",
+                "Students can pay in two semester instalments.",
+                "Fees are non-refundable.",
+                "Hostel registration must be completed through the institute ERP portal.",
+                "Room allotment is approved by Hostel Management.",
+                "Students must submit a parent-endorsed undertaking.",
+                "Hostel residents must follow hostel rules and regulations.",
+                "Students must leave the hostel immediately after final examinations/viva.",
+                "Students must return on the institute reopening date.",
+                "Only registered hostel residents are permitted to stay.",
+                "Students must carry their institute ID card when entering or leaving the hostel.",
+                "Room inventory will be physically verified at the end of the session."
+            ]
+        });
+    } catch (error) {
+        return res.status(500).json({ message: "Server error", error: error.message });
+    }
+};
+
 module.exports = {
     getHostelInfo,
-    updateHostelInfo
+    updateHostelInfo,
+    getGirlsHostelInfo
 };

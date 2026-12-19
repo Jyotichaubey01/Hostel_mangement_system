@@ -64,7 +64,7 @@ const getParentDashboard = async (req, res) => {
             leaves,
             notifications,
             emergencyContact: {
-                hostelName: hostelInfo?.hostelName || "HostelHub Central Residences",
+                hostelName: hostelInfo?.hostelName || "StayWise Central Residences",
                 helplinePhone: hostelInfo?.helplinePhone || "+91 98765 00000",
                 helplineEmail: hostelInfo?.helplineEmail || "hostel.office@campus.edu",
                 curfewTime: hostelInfo?.curfewTime || "09:30 PM"

@@ -6,6 +6,56 @@ const Fee = require("../models/Fee");
 const Mess = require("../models/Mess");
 const Notification = require("../models/Notification");
 
+const GIRLS_HOSTEL_NAME = "Mother Teresa Girls Hostel";
+
+const buildGirlsHostelRoomDefs = () => {
+    const floors = [
+        { floor: 0, prefix: "1" }, // Ground Floor: 106-113
+        { floor: 1, prefix: "2" }, // First Floor: 206-213
+        { floor: 2, prefix: "3" }  // Second Floor: 306-313
+    ];
+    const rooms = [];
+    for (const { floor, prefix } of floors) {
+        for (let num = 6; num <= 13; num++) {
+            const suffix = num < 10 ? `0${num}` : `${num}`;
+            const roomNumber = `${prefix}${suffix}`;
+            const isAC = num <= 8; // 106-108, 206-208, 306-308 are AC; 09-13 Non-AC
+            const capacity = num <= 11 ? 6 : 5; // 18*6 + 6*5 = 138 total capacity
+            rooms.push({
+                roomNumber,
+                block: GIRLS_HOSTEL_NAME,
+                hostelName: GIRLS_HOSTEL_NAME,
+                floor,
+                capacity,
+                occupiedBeds: 0,
+                status: "available",
+                acType: isAC ? "AC" : "Non-AC",
+                type: "dormitory",
+                side: "Left Side",
+                view: "Garden View",
+                facilities: isAC
+                    ? ["Air Conditioner", "High-speed Wi-Fi", "Study Table & Chair", "Wardrobe", "24/7 Power Backup"]
+                    : ["High-speed Wi-Fi", "Study Table & Chair", "Wardrobe", "Ceiling Fan", "24/7 Power Backup"],
+                occupants: []
+            });
+        }
+    }
+    return rooms;
+};
+
+const seedGirlsHostelRooms = async () => {
+    const defs = buildGirlsHostelRoomDefs();
+    const existing = await Room.find({
+        roomNumber: { $in: defs.map(d => d.roomNumber) }
+    }).select("roomNumber");
+    const existingSet = new Set(existing.map(r => r.roomNumber));
+    const missing = defs.filter(d => !existingSet.has(d.roomNumber));
+    if (missing.length > 0) {
+        await Room.insertMany(missing);
+        console.log(`Seeded ${missing.length} Mother Teresa Girls Hostel rooms.`);
+    }
+};
+
 const seedDatabase = async () => {
     try {
         // Seed Default Users if none exist
@@ -70,10 +120,12 @@ const seedDatabase = async () => {
             console.log("Seeded default hostel rooms");
         }
 
+        await seedGirlsHostelRooms();
         console.log("Database verification and seeding complete.");
     } catch (error) {
         console.warn("Seeding notice (continuing):", error.message);
     }
 };
 
+seedDatabase.seedGirlsHostelRooms = seedGirlsHostelRooms;
 module.exports = seedDatabase;

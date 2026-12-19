@@ -2,6 +2,7 @@ const Room = require("../models/Room");
 const RoomAllocation = require("../models/RoomAllocation");
 const User = require("../models/User");
 const { logAudit, sendInAppNotification } = require("../utils/auditHelper");
+const { seedGirlsHostelRooms } = require("../config/seed");
 
 // CREATE A NEW ROOM
 const createRoom = async (req, res) => {
@@ -151,7 +152,11 @@ const updateRoomStatus = async (req, res) => {
         if (!room) return res.status(404).json({ message: "Room not found" });
 
         if (status && ["available", "full", "maintenance"].includes(status)) {
-            room.status = status;
+            if (status === "available" && room.occupiedBeds >= room.capacity) {
+                room.status = "full";
+            } else {
+                room.status = status;
+            }
         }
         if (maintenanceNotes !== undefined) room.maintenanceNotes = maintenanceNotes;
         if (inspectionRemarks !== undefined) {
@@ -295,11 +300,135 @@ const updateAllocationRequest = async (req, res) => {
     }
 };
 
+// GET MOTHER TERESA GIRLS HOSTEL ROOMS (ROLE-AWARE PRIVACY)
+const getGirlsHostelRooms = async (req, res) => {
+    try {
+        const existingCount = await Room.countDocuments({ block: "Mother Teresa Girls Hostel" });
+        if (existingCount < 24) {
+            await seedGirlsHostelRooms();
+        }
+
+        const rooms = await Room.find({ block: "Mother Teresa Girls Hostel" })
+            .populate("occupants", "name email studentId phone course department year")
+            .sort({ floor: 1, roomNumber: 1 });
+
+        const userRole = req.user?.role;
+        const userId = req.user?.id;
+        const isStaff = ["admin", "warden", "director"].includes(userRole);
+
+        const sanitizedRooms = rooms.map((room) => {
+            const obj = room.toObject();
+            const isOwnRoom = userId && obj.occupants.some((o) => o._id.toString() === userId);
+            if (!isStaff && !isOwnRoom) {
+                obj.occupants = [];
+                obj.allocationHistory = [];
+            }
+            return obj;
+        });
+
+        const totalRooms = sanitizedRooms.length;
+        const totalCapacity = sanitizedRooms.reduce((sum, r) => sum + (r.capacity || 0), 0);
+        const totalOccupiedBeds = sanitizedRooms.reduce((sum, r) => sum + (r.occupiedBeds || 0), 0);
+        const availableRooms = sanitizedRooms.filter((r) => r.status === "available" && r.occupiedBeds < r.capacity).length;
+        const occupiedRooms = sanitizedRooms.filter((r) => r.occupiedBeds > 0).length;
+        const fullRooms = sanitizedRooms.filter((r) => r.status === "full" || r.occupiedBeds >= r.capacity).length;
+        const maintenanceRooms = sanitizedRooms.filter((r) => r.status === "maintenance").length;
+
+        return res.status(200).json({
+            rooms: sanitizedRooms,
+            canViewOccupants: isStaff,
+            canManage: isStaff,
+            summary: {
+                totalRooms,
+                availableRooms,
+                occupiedRooms,
+                fullRooms,
+                maintenanceRooms,
+                totalCapacity,
+                totalOccupiedBeds
+            }
+        });
+    } catch (error) {
+        return res.status(500).json({ message: "Server error", error: error.message });
+    }
+};
+
+// VACATE / REMOVE STUDENT FROM ROOM (STAFF)
+const vacateRoom = async (req, res) => {
+    try {
+        const { roomId, studentId } = req.body || {};
+        if (!roomId || !studentId) {
+            return res.status(400).json({ message: "roomId and studentId are required" });
+        }
+
+        const [room, student] = await Promise.all([
+            Room.findById(roomId),
+            User.findById(studentId)
+        ]);
+        if (!room) return res.status(404).json({ message: "Room not found" });
+
+        const wasOccupant = room.occupants.some((occ) => occ.toString() === studentId);
+        if (!wasOccupant) {
+            return res.status(400).json({ message: "Student is not allocated to this room" });
+        }
+
+        room.occupants = room.occupants.filter((occ) => occ.toString() !== studentId);
+        room.occupiedBeds = room.occupants.length;
+        if (room.status === "full" && room.occupiedBeds < room.capacity) {
+            room.status = "available";
+        }
+        room.allocationHistory.push({
+            student: studentId,
+            studentName: student?.name || "Student",
+            action: "vacated"
+        });
+        await room.save();
+
+        if (student) {
+            if (student.roomNumber === room.roomNumber) {
+                student.roomNumber = "";
+            }
+            if (student.roomHistory && student.roomHistory.length > 0) {
+                const last = student.roomHistory[student.roomHistory.length - 1];
+                if (!last.vacatedAt && last.roomNumber === room.roomNumber) {
+                    last.vacatedAt = new Date();
+                }
+            }
+            await student.save();
+
+            await sendInAppNotification({
+                title: "Room Allocation Vacated",
+                message: `You have been vacated from Room ${room.roomNumber} (${room.block}).`,
+                category: "Room",
+                priority: "Normal",
+                targetRole: "student",
+                recipient: student._id,
+                author: req.user.id
+            });
+        }
+
+        await logAudit({
+            actor: req.user.id,
+            actorRole: req.user.role,
+            action: "ROOM_VACATED",
+            category: "ROOM",
+            details: `Vacated ${student?.name || studentId} from Room ${room.roomNumber}`,
+            ipAddress: req.ip
+        });
+
+        return res.status(200).json({ message: "Student vacated from room successfully", room });
+    } catch (error) {
+        return res.status(500).json({ message: "Server error", error: error.message });
+    }
+};
+
 module.exports = {
     createRoom,
     getRooms,
     getMyRoom,
+    getGirlsHostelRooms,
     allocateRoom,
+    vacateRoom,
     updateRoomStatus,
     requestRoomAllocation,
     getAllocationRequests,

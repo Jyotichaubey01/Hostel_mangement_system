@@ -22,15 +22,19 @@ import StudentAttendance from "./pages/StudentAttendance";
 import StudentIdCard from "./pages/StudentIdCard";
 import FaceRegistration from "./pages/FaceRegistration";
 import FaceAttendance from "./pages/FaceAttendance";
+import MotherTeresaGirlsHostel from "./pages/MotherTeresaGirlsHostel";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { ThemeProvider } from "./context/ThemeContext";
 
 function App() {
     return (
+        <ThemeProvider>
         <BrowserRouter>
             <Routes>
                 {/* Landing & Public Pages */}
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/girls-hostel" element={<MotherTeresaGirlsHostel />} />
 
                 {/* Student Pages (Protected) */}
                 <Route path="/student" element={<ProtectedRoute allowedRoles={["student", "warden", "director", "admin"]}><StudentDashboard /></ProtectedRoute>} />
@@ -58,6 +62,7 @@ function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </BrowserRouter>
+        </ThemeProvider>
     );
 }
 

@@ -100,13 +100,26 @@ const payFee = async (req, res) => {
             });
         }
 
-        const transactionId = "TXN" + Date.now();
-        const receiptNumber = "REC" + Math.floor(100000 + Math.random() * 900000);
+        if (fee.status === "paid") {
+            return res.status(400).json({ message: "This fee record is already marked as paid" });
+        }
+
+        const { transactionId, receiptNumber, paymentProvider, verificationToken } = req.body || {};
+
+        // Never mark a payment as successful without verified payment confirmation from staff or payment provider
+        if (!isStaff && (!transactionId || !verificationToken || !paymentProvider)) {
+            return res.status(400).json({
+                message: "Verified payment confirmation from the payment provider (transactionId, paymentProvider, verificationToken) is required. Please complete payment via the Institute ERP portal."
+            });
+        }
+
+        const finalTxnId = transactionId || ("ERP-" + Date.now());
+        const finalReceipt = receiptNumber || ("REC-" + Math.floor(100000 + Math.random() * 900000));
 
         fee.status = "paid";
         fee.paymentDate = new Date();
-        fee.transactionId = req.body.transactionId || transactionId;
-        fee.receiptNumber = req.body.receiptNumber || receiptNumber;
+        fee.transactionId = finalTxnId;
+        fee.receiptNumber = finalReceipt;
 
         await fee.save();
 

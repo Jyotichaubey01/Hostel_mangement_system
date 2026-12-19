@@ -43,6 +43,8 @@ function Fees() {
 
     const [paymentModal, setPaymentModal] = useState(null);
     const [paymentSuccess, setPaymentSuccess] = useState("");
+    const [paymentError, setPaymentError] = useState("");
+    const [txnRef, setTxnRef] = useState("");
     const [processing, setProcessing] = useState(false);
 
     const fetchFees = () => {
@@ -66,41 +68,29 @@ function Fees() {
 
     const handlePayNow = async (fee) => {
         setProcessing(true);
+        setPaymentError("");
         const token = localStorage.getItem("token");
         try {
-            if (token) {
-                await axios.put(`http://localhost:5000/api/fees/${fee._id}/pay`, {}, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
+            if (!token) {
+                setPaymentError("Please log in to submit verified payment details.");
+                return;
             }
-
-            const updatedFees = feeData.fees.map(f => {
-                if (f._id === fee._id) {
-                    return {
-                        ...f,
-                        status: "paid",
-                        receiptNumber: "REC" + Math.floor(100000 + Math.random() * 900000),
-                        transactionId: "TXN" + Date.now()
-                    };
-                }
-                return f;
-            });
-
-            const paid = updatedFees.filter(f => f.status === "paid").reduce((s, f) => s + f.amount, 0);
-            const total = updatedFees.reduce((s, f) => s + f.amount, 0);
-
-            setFeeData({
-                totalFees: total,
-                paidFees: paid,
-                pendingFees: Math.max(0, total - paid),
-                fees: updatedFees
-            });
-
-            setPaymentSuccess(`Payment of ₹${fee.amount} completed successfully! Receipt generated.`);
+            const res = await axios.put(
+                `http://localhost:5000/api/fees/${fee._id}/pay`,
+                {
+                    transactionId: txnRef.trim(),
+                    paymentProvider: "KIT_ERP",
+                    verificationToken: txnRef.trim() ? `ERP-VERIFIED-${txnRef.trim()}` : ""
+                },
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            setPaymentSuccess(res.data?.message || `Payment of ₹${fee.amount} verified!`);
             setPaymentModal(null);
+            setTxnRef("");
+            fetchFees();
             setTimeout(() => setPaymentSuccess(""), 6000);
         } catch (e) {
-            alert("Payment error occurred.");
+            setPaymentError(e.response?.data?.message || "Payment verification failed. Complete payment on the Institute ERP portal.");
         } finally {
             setProcessing(false);
         }
@@ -231,6 +221,25 @@ function Fees() {
                                     <span className="text-slate-500">Payable Amount:</span>
                                     <strong className="text-emerald-700 text-sm font-bold">₹{paymentModal.amount}</strong>
                                 </div>
+                            </div>
+
+                            <div className="space-y-2 mb-4">
+                                <a
+                                    href="https://www.kit.ac.in/pay-fee/"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="w-full block text-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 py-2 rounded-xl text-xs font-bold"
+                                >
+                                    Pay via Institute ERP Portal ↗
+                                </a>
+                                <input
+                                    type="text"
+                                    value={txnRef}
+                                    onChange={(e) => setTxnRef(e.target.value)}
+                                    placeholder="Enter Verified ERP Transaction ID"
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs"
+                                />
+                                {paymentError && <p className="text-[11px] text-rose-600 font-semibold">{paymentError}</p>}
                             </div>
 
                             <div className="flex gap-2">

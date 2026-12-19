@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import StayWiseLogo from "./StayWiseLogo";
 
 function StudentNavbar() {
     const navigate = useNavigate();
@@ -101,6 +102,10 @@ function StudentNavbar() {
             label: "ID Card",
             path: "/student/id-card",
         },
+        {
+            label: "Girls Hostel",
+            path: "/girls-hostel",
+        },
     ];
 
     return (
@@ -118,19 +123,7 @@ function StudentNavbar() {
                     }}
                     className="flex shrink-0 items-center gap-2 sm:gap-3"
                 >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-lg shadow-sm sm:h-10 sm:w-10 sm:text-xl">
-                        🏠
-                    </div>
-
-                    <div className="text-left">
-                        <h2 className="text-base font-bold leading-tight text-gray-900 sm:text-lg md:text-xl">
-                            HostelHub
-                        </h2>
-
-                        <span className="hidden text-[10px] text-gray-500 xs:block sm:text-xs">
-                            Student Portal
-                        </span>
-                    </div>
+                    <StayWiseLogo size="sm" showWordmark={true} />
                 </button>
 
                 {/* ================= DESKTOP NAV ================= */}

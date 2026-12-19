@@ -154,6 +154,9 @@ app.use("/api/face", require("./routes/faceRoutes"));
 // Unique QR-Based Hostel Entry-Exit Visit Cycles
 app.use("/api/visit-cycles", require("./routes/visitCycleRoutes"));
 
+// Smart Extras (Lost & Found, Events, Inventory, SOS, Global Search)
+app.use("/api/extras", require("./routes/smartExtrasRoutes"));
+
 // ==========================================
 // TEST & HEALTH ROUTES
 // ==========================================
@@ -169,7 +172,7 @@ app.get("/api/health", (req, res) => {
 });
 app.get("/", (req, res) => {
     res.status(200).json({
-        message: "Hostel Management System API is running"
+        message: "StayWise API is running"
     });
 });
 

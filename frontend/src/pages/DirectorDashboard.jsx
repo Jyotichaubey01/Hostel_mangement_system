@@ -7,6 +7,10 @@ import {
 import { jsPDF } from "jspdf";
 import * as XLSX from "xlsx";
 import api from "../utils/api";
+import AppShell from "../components/AppShell";
+import { DashboardSkeleton } from "../components/UIPrimitives";
+import GirlsHostelFloorMap from "../components/GirlsHostelFloorMap";
+import { EventsCalendarModule, InventoryModule, LostFoundModule, ReportsModule } from "../components/SmartModules";
 
 const CHART_COLORS = ["#f59e0b", "#3b82f6", "#10b981", "#ef4444", "#8b5cf6", "#ec4899"];
 
@@ -34,6 +38,12 @@ function DirectorDashboard() {
     const [auditLogs, setAuditLogs] = useState([]);
     const [faceAnalytics, setFaceAnalytics] = useState(null);
     const [cycleAnalytics, setCycleAnalytics] = useState(null);
+    const [girlsRoomsData, setGirlsRoomsData] = useState({ rooms: [], summary: {} });
+    const [allRooms, setAllRooms] = useState([]);
+    const [leaves, setLeaves] = useState([]);
+    const [visitors, setVisitors] = useState([]);
+    const [messReports, setMessReports] = useState({ feedbacks: [] });
+    const [visitCycles, setVisitCycles] = useState([]);
     const [hostelInfo, setHostelInfo] = useState({
         hostelName: "",
         institutionName: "",
@@ -79,7 +89,13 @@ function DirectorDashboard() {
                 hostelRes,
                 auditRes,
                 faceRes,
-                cycleRes
+                cycleRes,
+                girlsRes,
+                roomsRes,
+                leavesRes,
+                visitorsRes,
+                messRes,
+                cyclesListRes
             ] = await Promise.all([
                 api.get(`/stats/dashboard${query}`),
                 api.get("/auth/users?role=warden"),
@@ -90,7 +106,13 @@ function DirectorDashboard() {
                 api.get("/hostel"),
                 api.get("/audit"),
                 api.get("/face/director-analytics"),
-                api.get("/visit-cycles/analytics")
+                api.get("/visit-cycles/analytics"),
+                api.get("/rooms/girls-hostel").catch(() => ({ data: { rooms: [], summary: {} } })),
+                api.get("/rooms").catch(() => ({ data: { rooms: [] } })),
+                api.get("/leaves").catch(() => ({ data: { leaves: [] } })),
+                api.get("/visitors").catch(() => ({ data: { visitors: [] } })),
+                api.get("/mess/reports").catch(() => ({ data: { feedbacks: [] } })),
+                api.get("/visit-cycles").catch(() => ({ data: { cycles: [] } }))
             ]);
 
             setStats(statsRes.data);
@@ -102,6 +124,12 @@ function DirectorDashboard() {
             setAuditLogs(auditRes.data?.logs || []);
             setFaceAnalytics(faceRes.data || null);
             setCycleAnalytics(cycleRes.data || null);
+            setGirlsRoomsData(girlsRes.data || { rooms: [], summary: {} });
+            setAllRooms(roomsRes.data?.rooms || []);
+            setLeaves(leavesRes.data?.leaves || []);
+            setVisitors(visitorsRes.data?.visitors || []);
+            setMessReports(messRes.data || { feedbacks: [] });
+            setVisitCycles(cyclesListRes.data?.cycles || []);
 
             if (hostelRes.data?.hostelInfo) {
                 const h = hostelRes.data.hostelInfo;
@@ -148,7 +176,7 @@ function DirectorDashboard() {
         if (!stats) return;
         const doc = new jsPDF();
         doc.setFontSize(18);
-        doc.text("HostelHub - Executive Analytics Report", 16, 20);
+        doc.text("StayWise - Executive Analytics Report", 16, 20);
         doc.setFontSize(11);
         doc.text(`Generated: ${new Date().toLocaleString()} | Filter: ${range.toUpperCase()}`, 16, 30);
         doc.text(`Total Students: ${stats.users.totalStudents} (Active: ${stats.users.activeStudents})`, 16, 44);
@@ -159,7 +187,7 @@ function DirectorDashboard() {
         doc.text(`Attendance Rate: ${stats.attendance?.attendanceRate || 0}%`, 16, 84);
         doc.text(`Complaints: Total ${stats.complaints.total} | Resolved ${stats.complaints.resolved} | Avg Resolution ${stats.complaints.avgResolutionHours || 0}h`, 16, 92);
         doc.text(`Mess Rating: ${stats.mess?.avgRating || 0} / 5 | Mess Expense: INR ${stats.mess?.totalExpense || 0}`, 16, 100);
-        doc.save(`HostelHub-Report-${range}.pdf`);
+        doc.save(`StayWise-Report-${range}.pdf`);
     };
 
     const exportReportSpreadsheet = (format) => {
@@ -176,7 +204,7 @@ function DirectorDashboard() {
         const ws = XLSX.utils.json_to_sheet(rows);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "HostelStudents");
-        XLSX.writeFile(wb, `HostelHub-Report-${range}.${format}`);
+        XLSX.writeFile(wb, `StayWise-Report-${range}.${format}`);
     };
 
     const openCreateUser = (role) => {
@@ -243,94 +271,63 @@ function DirectorDashboard() {
     const complaintChartData = stats ? Object.entries(stats.complaints.byCategory || {}).map(([name, value]) => ({ name, value })) : [];
 
     const navTabs = [
-        { id: "overview", label: "Analytics & Charts", icon: "📈" },
-        { id: "entryExit", label: "Face Entry/Exit Stats", icon: "🤖" },
-        { id: "wardens", label: "Manage Wardens", icon: "👨‍💼", badge: wardens.length },
-        { id: "students", label: "Manage Students", icon: "🎓", badge: students.length },
-        { id: "attendance", label: "Attendance Reports", icon: "📅" },
-        { id: "finance", label: "Fees & Defaulters", icon: "💰", badge: fees.filter(f => f.status === "pending").length },
+        { id: "overview", label: "Dashboard", icon: "📈" },
+        { id: "students", label: "Students", icon: "🎓", badge: students.length },
+        { id: "hostel", label: "Hostel Management", icon: "🏛️" },
+        { id: "floorMaps", label: "Floor Maps", icon: "🗺️" },
+        { id: "attendance", label: "Attendance", icon: "📅" },
+        { id: "entryExit", label: "Gate Management", icon: "🤖" },
+        { id: "leaves", label: "Leave Management", icon: "📝", path: "/warden" },
+        { id: "visitors", label: "Visitor Management", icon: "🪪", path: "/student/visitors" },
+        { id: "mess", label: "Mess Management", icon: "🍽️", path: "/student/mess" },
         { id: "grievances", label: "Complaints", icon: "⚖️", badge: complaints.filter(c => c.status !== "resolved").length },
-        { id: "audit", label: "Security & Audit Logs", icon: "🛡️" },
-        { id: "hostel", label: "Hostel Settings", icon: "🏛️" }
+        { id: "finance", label: "Payments & Fees", icon: "💰", badge: fees.filter(f => f.status === "pending").length },
+        { id: "reports", label: "Reports & Analytics", icon: "📊" },
+        { id: "inventory", label: "Inventory", icon: "📦" },
+        { id: "lostFound", label: "Lost & Found", icon: "🔎" },
+        { id: "events", label: "Event Calendar", icon: "🗓️" },
+        { id: "wardens", label: "Wardens & Staff", icon: "👨‍💼", badge: wardens.length },
+        { id: "audit", label: "Audit Logs", icon: "🛡️" }
     ];
 
     return (
-        <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col md:flex-row">
-            {/* Sidebar */}
-            <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-950 text-white flex flex-col transition-transform transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 md:static border-r border-slate-800`}>
-                <div className="h-16 flex items-center justify-between px-6 border-b border-slate-800">
-                    <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 bg-amber-500 rounded-xl flex items-center justify-center text-lg text-slate-950 font-black">🏛️</div>
-                        <div>
-                            <h2 className="font-bold text-sm tracking-wide">HostelHub</h2>
-                            <p className="text-[10px] text-amber-400 font-semibold uppercase tracking-wider">Directorate</p>
-                        </div>
-                    </div>
-                    <button onClick={() => setSidebarOpen(false)} className="md:hidden text-slate-400 text-lg">✕</button>
-                </div>
-
-                <div className="p-4 border-b border-slate-800/60 bg-slate-900/50">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-amber-500 flex items-center justify-center text-slate-950 font-black text-base">
-                            {user?.name ? user.name.charAt(0).toUpperCase() : "D"}
-                        </div>
-                        <div className="overflow-hidden">
-                            <h4 className="text-xs font-bold text-white truncate">{user?.name || "Director"}</h4>
-                            <p className="text-[10px] text-amber-400">Director of Residences</p>
-                        </div>
-                    </div>
-                </div>
-
-                <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-                    {navTabs.map(tab => (
-                        <button
-                            key={tab.id}
-                            onClick={() => { setActiveTab(tab.id); setSidebarOpen(false); }}
-                            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
-                                activeTab === tab.id ? "bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20" : "text-slate-400 hover:bg-slate-900 hover:text-white"
-                            }`}
-                        >
-                            <div className="flex items-center gap-3"><span className="text-base">{tab.icon}</span><span>{tab.label}</span></div>
-                            {tab.badge > 0 && <span className="bg-slate-800 text-amber-300 text-[10px] px-2 py-0.5 rounded-full font-bold">{tab.badge}</span>}
-                        </button>
-                    ))}
-                </nav>
-
-                <div className="p-4 border-t border-slate-800">
-                    <button onClick={handleLogout} className="w-full py-2.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition flex items-center justify-center gap-2">
-                        <span>🚪</span> Sign Out
-                    </button>
-                </div>
-            </aside>
-
-            {/* Main Content */}
-            <div className="flex-1 flex flex-col min-w-0">
-                <header className="h-16 bg-slate-950/80 backdrop-blur border-b border-slate-800 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30">
-                    <div className="flex items-center gap-3">
-                        <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 rounded-lg bg-slate-800 text-slate-200">☰</button>
-                        <h1 className="text-lg font-bold text-white">{navTabs.find(t => t.id === activeTab)?.label}</h1>
+        <AppShell
+            title="StayWise"
+            subtitle="Directorate & Admin"
+            user={user}
+            navItems={navTabs}
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+        >
+            <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h1 className="text-xl font-black text-slate-900 dark:text-white">
+                            {navTabs.find(t => t.id === activeTab)?.label || "Executive Dashboard"}
+                        </h1>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Inside: {stats?.gateStatus?.insideCount ?? 0} • Outside: {stats?.gateStatus?.outsideCount ?? 0} • Girls Hostel: {stats?.rooms?.genderBreakdown?.girlsHostel?.occupied ?? 0}/{stats?.rooms?.genderBreakdown?.girlsHostel?.capacity ?? 138}
+                        </p>
                     </div>
                     <div className="flex items-center gap-2">
-                        <button onClick={exportReportPDF} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-lg text-xs font-bold">PDF</button>
-                        <button onClick={() => exportReportSpreadsheet("xlsx")} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 rounded-lg text-xs font-bold">Excel</button>
-                        <button onClick={() => exportReportSpreadsheet("csv")} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-blue-400 rounded-lg text-xs font-bold">CSV</button>
-                        <button onClick={() => fetchAllData()} className="text-xs font-bold text-white bg-amber-500 text-slate-950 px-3 py-1.5 rounded-lg">↻</button>
+                        <button onClick={exportReportPDF} className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 text-amber-600 rounded-xl text-xs font-bold">PDF</button>
+                        <button onClick={() => exportReportSpreadsheet("xlsx")} className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 text-emerald-600 rounded-xl text-xs font-bold">Excel</button>
+                        <button onClick={() => exportReportSpreadsheet("csv")} className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 text-blue-600 rounded-xl text-xs font-bold">CSV</button>
+                        <button onClick={() => fetchAllData()} className="text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-xl">↻ Refresh</button>
                     </div>
-                </header>
+                </div>
 
-                <main className="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
+                <div className="space-y-6">
                     {error && (
-                        <div className="p-4 bg-rose-950/70 border border-rose-700 text-rose-200 rounded-xl text-sm font-medium flex items-center justify-between">
+                        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-medium flex items-center justify-between">
                             <span>⚠️ {error}</span>
                             <button onClick={() => fetchAllData()} className="text-xs font-bold underline ml-4">Retry</button>
                         </div>
                     )}
-                    {actionMessage && <div className="p-4 bg-emerald-950/70 border border-emerald-700 text-emerald-200 rounded-xl text-sm font-semibold">✅ {actionMessage}</div>}
+                    {actionMessage && <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-sm font-semibold">✅ {actionMessage}</div>}
 
                     {loading ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            {[1, 2, 3, 4].map(i => <div key={i} className="h-28 bg-slate-800/50 rounded-2xl border border-slate-800 animate-pulse" />)}
-                        </div>
+                        <DashboardSkeleton />
                     ) : (
                         <>
                             {/* FACE ENTRY / EXIT ANALYTICS */}
@@ -643,9 +640,39 @@ function DirectorDashboard() {
                                     <button type="submit" className="px-6 py-2.5 bg-amber-500 text-slate-950 rounded-xl text-xs font-bold hover:bg-amber-400">Save Hostel Settings</button>
                                 </form>
                             )}
+
+                            {activeTab === "floorMaps" && (
+                                <GirlsHostelFloorMap
+                                    rooms={girlsRoomsData.rooms || []}
+                                    summary={girlsRoomsData.summary || {}}
+                                    user={user}
+                                    students={students}
+                                    canManage={true}
+                                    canViewOccupants={true}
+                                    onRefresh={() => fetchAllData()}
+                                />
+                            )}
+
+                            {activeTab === "reports" && (
+                                <ReportsModule
+                                    students={students}
+                                    rooms={allRooms}
+                                    attendance={attendanceSummary}
+                                    leaves={leaves}
+                                    complaints={complaints}
+                                    fees={fees}
+                                    visitors={visitors}
+                                    messFeedbacks={messReports.feedbacks || []}
+                                    visitCycles={visitCycles}
+                                />
+                            )}
+
+                            {activeTab === "inventory" && <InventoryModule onNotify={notify} />}
+                            {activeTab === "lostFound" && <LostFoundModule isStaff={true} onNotify={notify} />}
+                            {activeTab === "events" && <EventsCalendarModule isStaff={true} onNotify={notify} />}
                         </>
                     )}
-                </main>
+                </div>
             </div>
 
             {/* User Create/Edit Modal */}
@@ -674,7 +701,7 @@ function DirectorDashboard() {
                     </div>
                 </div>
             )}
-        </div>
+        </AppShell>
     );
 }
 

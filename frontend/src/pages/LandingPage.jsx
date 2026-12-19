@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import StayWiseLogo from "../components/StayWiseLogo";
 import "../App.css";
 
 function LandingPage() {
@@ -6,6 +7,28 @@ function LandingPage() {
 
     return (
         <div className="landing-page">
+            {/* Top Brand Bar */}
+            <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-slate-800 px-6 py-3.5">
+                <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+                    <StayWiseLogo size="md" showWordmark={true} showTagline={true} darkText={false} />
+                    <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => navigate("/girls-hostel")}
+                            className="hidden sm:inline-flex px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition"
+                        >
+                            Girls Hostel &amp; Map
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => navigate("/login")}
+                            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition"
+                        >
+                            Sign In →
+                        </button>
+                    </div>
+                </div>
+            </header>
 
             {/* ================= HERO ================= */}
             <section className="hero">
@@ -13,7 +36,7 @@ function LandingPage() {
                 <div className="hero-left">
 
                     <div className="badge">
-                        ✨ Smart & Secure Hostel Management
+                        StayWise • Smart Living. Smarter Hostel Management.
                     </div>
 
                     <h1>
@@ -31,6 +54,16 @@ function LandingPage() {
                         <span>✓ Easy Management</span>
                         <span>✓ Secure System</span>
                         <span>✓ Real-Time Updates</span>
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap gap-3">
+                        <button
+                            type="button"
+                            onClick={() => navigate("/girls-hostel")}
+                            className="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md transition"
+                        >
+                            🏛️ Mother Teresa Girls Hostel &amp; Floor Map →
+                        </button>
                     </div>
 
                     <div className="stats">
@@ -63,7 +96,7 @@ function LandingPage() {
                         <div className="dashboard-header">
 
                             <div>
-                                <small>HOSTEL MANAGEMENT</small>
+                                <small>STAYWISE PLATFORM</small>
                                 <h3>Dashboard Overview</h3>
                             </div>
 
@@ -162,7 +195,7 @@ function LandingPage() {
                     </h2>
                     <p>
                         Select your role and login to your dedicated
-                        hostel management portal.
+                        StayWise portal.
                     </p>
                 </div>
 
@@ -294,13 +327,12 @@ function LandingPage() {
                     <span>ABOUT OUR SYSTEM</span>
 
                     <h2>
-                        Making Hostel Management
-                        <b> Simple & Digital</b>
+                        Making Hostel Living
+                        <b> Smart &amp; Seamless</b>
                     </h2>
 
                     <p>
-                        Our Hostel Management System helps colleges
-                        and hostels replace traditional paperwork with
+                        StayWise helps colleges and hostels replace traditional paperwork with
                         a fast, secure and centralized digital platform.
                     </p>
 
@@ -368,7 +400,7 @@ function LandingPage() {
             {/* ================= CTA ================= */}
             <section className="cta">
 
-                <span>SMART HOSTEL • SIMPLE MANAGEMENT</span>
+                <span>STAYWISE • SMART LIVING. SMARTER HOSTEL MANAGEMENT.</span>
 
                 <h2>
                     Your Hostel,
@@ -376,7 +408,7 @@ function LandingPage() {
                 </h2>
 
                 <p>
-                    A complete digital solution for students,
+                    StayWise — a complete digital solution for students,
                     wardens and college administrators.
                 </p>
 

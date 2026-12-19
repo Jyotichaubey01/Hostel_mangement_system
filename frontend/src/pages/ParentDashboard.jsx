@@ -37,8 +37,8 @@ function ParentDashboard() {
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-lg">👪</div>
                     <div>
-                        <h1 className="font-bold text-base">HostelHub — Parent & Guardian Portal</h1>
-                        <p className="text-xs text-slate-400">Read-only ward monitoring & emergency desk</p>
+                        <h1 className="font-bold text-base">StayWise — Parent &amp; Guardian Portal</h1>
+                        <p className="text-xs text-slate-400">Smart Living. Smarter Hostel Management.</p>
                     </div>
                 </div>
                 <button onClick={handleLogout} className="px-4 py-2 bg-rose-600 hover:bg-rose-700 rounded-xl text-xs font-bold">

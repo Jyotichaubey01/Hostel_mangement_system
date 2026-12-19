@@ -3,6 +3,9 @@ import { useNavigate, Link } from "react-router-dom";
 import { jsPDF } from "jspdf";
 import { QRCodeSVG } from "qrcode.react";
 import api from "../utils/api";
+import AppShell from "../components/AppShell";
+import { DashboardSkeleton } from "../components/UIPrimitives";
+import { EventsCalendarModule, LostFoundModule, HelpSupportModule } from "../components/SmartModules";
 
 const BACKEND_ORIGIN = "http://localhost:5000";
 
@@ -27,6 +30,7 @@ function StudentDashboard() {
     const [hostelInfo, setHostelInfo] = useState(null);
     const [faceStatus, setFaceStatus] = useState(null);
     const [visitCycles, setVisitCycles] = useState({ activeCycle: null, latestCycle: null, history: [] });
+    const [upcomingEvents, setUpcomingEvents] = useState([]);
 
     const [showComplaintModal, setShowComplaintModal] = useState(false);
     const [showLeaveModal, setShowLeaveModal] = useState(false);
@@ -70,7 +74,8 @@ function StudentDashboard() {
                 messRes,
                 hostelRes,
                 faceRes,
-                cycleRes
+                cycleRes,
+                eventsRes
             ] = await Promise.all([
                 api.get("/auth/profile"),
                 api.get("/rooms/my"),
@@ -82,7 +87,8 @@ function StudentDashboard() {
                 api.get("/mess"),
                 api.get("/hostel"),
                 api.get("/face/status"),
-                api.get("/visit-cycles/my")
+                api.get("/visit-cycles/my"),
+                api.get("/extras/events").catch(() => ({ data: { events: [] } }))
             ]);
 
             if (profileRes.data?.user) {
@@ -109,6 +115,7 @@ function StudentDashboard() {
             if (hostelRes.data?.hostelInfo) setHostelInfo(hostelRes.data.hostelInfo);
             if (faceRes.data) setFaceStatus(faceRes.data);
             if (cycleRes.data) setVisitCycles(cycleRes.data);
+            if (eventsRes?.data?.events) setUpcomingEvents(eventsRes.data.events);
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -235,7 +242,7 @@ function StudentDashboard() {
     const downloadReceiptPDF = (fee) => {
         const doc = new jsPDF();
         doc.setFontSize(18);
-        doc.text("HostelHub - Official Fee Receipt", 20, 22);
+        doc.text("StayWise - Official Fee Receipt", 20, 22);
         doc.setFontSize(11);
         doc.text(`Receipt No: ${fee.receiptNumber || "N/A"}`, 20, 38);
         doc.text(`Transaction ID: ${fee.transactionId || "N/A"}`, 20, 46);
@@ -313,100 +320,61 @@ function StudentDashboard() {
     };
 
     const navTabs = [
-        { id: "overview", label: "Dashboard Overview", icon: "📊" },
-        { id: "visitQr", label: "My Hostel Visit QR", icon: "🔳" },
-        { id: "room", label: "Room & History", icon: "🛏️" },
-        { id: "attendance", label: "Attendance & QR", icon: "📅" },
-        { id: "fees", label: "Fees & Receipts", icon: "💳", badge: feesData.fees?.filter(f => f.status === "pending").length || 0 },
+        { id: "overview", label: "My Dashboard", icon: "📊" },
+        { id: "profile", label: "My Profile", icon: "👤" },
+        { id: "room", label: "My Room", icon: "🛏️" },
+        { id: "floorMap", label: "Hostel Floor Map", icon: "🗺️", path: "/girls-hostel" },
+        { id: "attendance", label: "Attendance", icon: "📅" },
+        { id: "visitQr", label: "Gate Pass", icon: "🔳" },
+        { id: "leaves", label: "Leave Application", icon: "📝", badge: leaves.filter(l => l.status === "pending").length },
+        { id: "visitors", label: "Visitor Requests", icon: "👥", path: "/student/visitors" },
+        { id: "mess", label: "Mess Menu & Feedback", icon: "🍽️" },
         { id: "complaints", label: "Complaints", icon: "🛠️", badge: complaints.filter(c => c.status !== "resolved").length },
-        { id: "leaves", label: "Leaves & Gate Pass", icon: "📝", badge: leaves.filter(l => l.status === "pending").length },
-        { id: "mess", label: "Mess & Feedback", icon: "🍽️" },
+        { id: "fees", label: "Fees", icon: "💳", badge: feesData.fees?.filter(f => f.status === "pending").length || 0 },
         { id: "notifications", label: "Notifications", icon: "🔔", badge: unreadCount },
-        { id: "profile", label: "My Profile", icon: "👤" }
+        { id: "lostFound", label: "Lost & Found", icon: "🔎" },
+        { id: "events", label: "Event Calendar", icon: "🗓️" },
+        { id: "idCard", label: "Digital ID Card", icon: "🪪", path: "/student/id-card" },
+        { id: "help", label: "Help & Support", icon: "🆘" }
     ];
 
     return (
-        <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
-            {/* Sidebar */}
-            <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white flex flex-col transition-transform transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 md:static`}>
-                <div className="h-16 flex items-center justify-between px-6 border-b border-slate-800">
-                    <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-lg">🎓</div>
-                        <div>
-                            <h2 className="font-bold text-sm tracking-wide">HostelHub</h2>
-                            <p className="text-[10px] text-blue-400 font-semibold uppercase tracking-wider">Student Portal</p>
-                        </div>
+        <AppShell
+            title="StayWise"
+            subtitle="Student Portal"
+            user={user}
+            navItems={navTabs}
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            onSosTriggered={(msg) => {
+                setActionMessage(msg);
+                setTimeout(() => setActionMessage(""), 5000);
+            }}
+        >
+            <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h1 className="text-xl font-black text-slate-900 dark:text-white">
+                            {navTabs.find(t => t.id === activeTab)?.label || "My Dashboard"}
+                        </h1>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Welcome to StayWise, {user?.name || "Resident"} • Room {roomInfo.room?.roomNumber || user?.roomNumber || "Unassigned"}
+                        </p>
                     </div>
-                    <button onClick={() => setSidebarOpen(false)} className="md:hidden text-slate-400 text-lg">✕</button>
-                </div>
-
-                <div className="p-4 border-b border-slate-800 bg-slate-800/40">
-                    <div className="flex items-center gap-3">
-                        {user?.profilePhoto ? (
-                            <img src={`${BACKEND_ORIGIN}${user.profilePhoto}`} alt="Profile" className="w-10 h-10 rounded-full object-cover border border-blue-400" />
-                        ) : (
-                            <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-base">
-                                {user?.name ? user.name.charAt(0).toUpperCase() : "S"}
-                            </div>
-                        )}
-                        <div className="overflow-hidden">
-                            <h4 className="text-xs font-bold text-white truncate">{user?.name || "Loading..."}</h4>
-                            <p className="text-[10px] text-slate-400 truncate">{user?.studentId || user?.email || "Resident Student"}</p>
-                        </div>
-                    </div>
-                </div>
-
-                <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-                    {navTabs.map(tab => (
-                        <button
-                            key={tab.id}
-                            onClick={() => { setActiveTab(tab.id); setSidebarOpen(false); }}
-                            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
-                                activeTab === tab.id ? "bg-blue-600 text-white shadow-md shadow-blue-600/20" : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                            }`}
-                        >
-                            <div className="flex items-center gap-3">
-                                <span className="text-base">{tab.icon}</span>
-                                <span>{tab.label}</span>
-                            </div>
-                            {tab.badge > 0 && (
-                                <span className="bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">{tab.badge}</span>
-                            )}
-                        </button>
-                    ))}
-                </nav>
-
-                <div className="p-4 border-t border-slate-800 space-y-2">
-                    <Link to="/student/id-card" className="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition flex items-center justify-center gap-2">
-                        <span>🪪</span> Digital ID Card
-                    </Link>
-                    <button onClick={handleLogout} className="w-full py-2.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition flex items-center justify-center gap-2">
-                        <span>🚪</span> Sign Out
-                    </button>
-                </div>
-            </aside>
-
-            {/* Main Area */}
-            <div className="flex-1 flex flex-col min-w-0">
-                <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30">
-                    <div className="flex items-center gap-3">
-                        <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 rounded-lg bg-slate-100 text-slate-700">☰</button>
-                        <h1 className="text-lg font-bold text-slate-900">{navTabs.find(t => t.id === activeTab)?.label}</h1>
-                    </div>
-                    <div className="flex items-center gap-2 sm:gap-3">
-                        <Link to="/student/face-attendance" className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Link to="/student/face-attendance" className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition">
                             📷 Face Scan
                         </Link>
-                        <button onClick={() => setShowComplaintModal(true)} className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                        <button onClick={() => setShowComplaintModal(true)} className="bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 px-3 py-1.5 rounded-xl text-xs font-bold transition">
                             + Report Issue
                         </button>
-                        <button onClick={() => setShowLeaveModal(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                        <button onClick={() => setShowLeaveModal(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition">
                             + Apply Leave
                         </button>
                     </div>
-                </header>
+                </div>
 
-                <main className="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
+                <div className="space-y-6">
                     {error && (
                         <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-medium flex items-center justify-between">
                             <span>⚠️ {error}</span>
@@ -427,14 +395,7 @@ function StudentDashboard() {
                     )}
 
                     {loading ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            {[1, 2, 3, 4].map(i => (
-                                <div key={i} className="h-28 bg-white rounded-2xl border border-slate-200 p-5 animate-pulse">
-                                    <div className="h-3 w-24 bg-slate-200 rounded mb-3" />
-                                    <div className="h-7 w-16 bg-slate-200 rounded" />
-                                </div>
-                            ))}
-                        </div>
+                        <DashboardSkeleton />
                     ) : (
                         <>
                             {/* MY HOSTEL VISIT QR TAB */}
@@ -559,6 +520,24 @@ function StudentDashboard() {
                                             </div>
                                         )}
                                     </div>
+
+                                    {upcomingEvents.length > 0 && (
+                                        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+                                            <div className="flex items-center justify-between mb-3">
+                                                <h3 className="font-bold text-slate-900 dark:text-white">🗓️ Upcoming Hostel Events</h3>
+                                                <button onClick={() => setActiveTab("events")} className="text-xs font-bold text-indigo-600 hover:underline">View Calendar</button>
+                                            </div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                                {upcomingEvents.slice(0, 3).map((ev) => (
+                                                    <div key={ev._id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 text-xs">
+                                                        <p className="font-bold text-slate-900 dark:text-white truncate">{ev.title}</p>
+                                                        <p className="text-slate-500 mt-0.5">{new Date(ev.eventDate).toLocaleDateString()} • {ev.timeSlot}</p>
+                                                        <p className="text-indigo-600 dark:text-indigo-400 font-semibold mt-1">📍 {ev.venue}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
 
                                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
@@ -957,9 +936,28 @@ function StudentDashboard() {
                                     </div>
                                 </div>
                             )}
+
+                            {/* LOST & FOUND TAB */}
+                            {activeTab === "lostFound" && (
+                                <LostFoundModule
+                                    isStaff={false}
+                                    onNotify={(msg) => {
+                                        setActionMessage(msg);
+                                        setTimeout(() => setActionMessage(""), 4000);
+                                    }}
+                                />
+                            )}
+
+                            {/* EVENT CALENDAR TAB */}
+                            {activeTab === "events" && (
+                                <EventsCalendarModule isStaff={false} />
+                            )}
+
+                            {/* HELP & SUPPORT TAB */}
+                            {activeTab === "help" && <HelpSupportModule />}
                         </>
                     )}
-                </main>
+                </div>
             </div>
 
             {/* Complaint Modal */}
@@ -996,23 +994,23 @@ function StudentDashboard() {
             {/* Leave Modal */}
             {showLeaveModal && (
                 <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4">
                         <div className="flex items-center justify-between">
-                            <h3 className="font-bold text-slate-900">Apply for Hostel Leave</h3>
+                            <h3 className="font-bold text-slate-900 dark:text-white">Apply for Hostel Leave</h3>
                             <button onClick={() => setShowLeaveModal(false)} className="text-slate-400">✕</button>
                         </div>
                         <form onSubmit={handleQuickLeave} className="space-y-3">
-                            <select value={leaveForm.leaveType} onChange={e => setLeaveForm({ ...leaveForm, leaveType: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm">
+                            <select value={leaveForm.leaveType} onChange={e => setLeaveForm({ ...leaveForm, leaveType: e.target.value })} className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 rounded-xl text-sm">
                                 <option>Home Visit</option><option>Medical Leave</option><option>Academic / Seminar</option><option>Personal</option><option>Emergency</option>
                             </select>
                             <div className="grid grid-cols-2 gap-3">
-                                <input type="date" required value={leaveForm.fromDate} onChange={e => setLeaveForm({ ...leaveForm, fromDate: e.target.value })} className="px-3 py-2 border border-slate-200 rounded-xl text-sm" />
-                                <input type="date" required value={leaveForm.toDate} onChange={e => setLeaveForm({ ...leaveForm, toDate: e.target.value })} className="px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+                                <input type="date" required value={leaveForm.fromDate} onChange={e => setLeaveForm({ ...leaveForm, fromDate: e.target.value })} className="px-3 py-2 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 rounded-xl text-sm" />
+                                <input type="date" required value={leaveForm.toDate} onChange={e => setLeaveForm({ ...leaveForm, toDate: e.target.value })} className="px-3 py-2 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 rounded-xl text-sm" />
                             </div>
-                            <input type="text" required placeholder="Destination" value={leaveForm.destination} onChange={e => setLeaveForm({ ...leaveForm, destination: e.target.value })} className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm" />
-                            <input type="text" required placeholder="Parent/Guardian Contact" value={leaveForm.parentContact} onChange={e => setLeaveForm({ ...leaveForm, parentContact: e.target.value })} className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm" />
-                            <input type="text" required placeholder="Emergency Contact" value={leaveForm.emergencyContact} onChange={e => setLeaveForm({ ...leaveForm, emergencyContact: e.target.value })} className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm" />
-                            <textarea required rows="2" placeholder="Reason for leave..." value={leaveForm.reason} onChange={e => setLeaveForm({ ...leaveForm, reason: e.target.value })} className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm" />
+                            <input type="text" required placeholder="Destination" value={leaveForm.destination} onChange={e => setLeaveForm({ ...leaveForm, destination: e.target.value })} className="w-full px-3.5 py-2 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 rounded-xl text-sm" />
+                            <input type="text" required placeholder="Parent/Guardian Contact" value={leaveForm.parentContact} onChange={e => setLeaveForm({ ...leaveForm, parentContact: e.target.value })} className="w-full px-3.5 py-2 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 rounded-xl text-sm" />
+                            <input type="text" required placeholder="Emergency Contact" value={leaveForm.emergencyContact} onChange={e => setLeaveForm({ ...leaveForm, emergencyContact: e.target.value })} className="w-full px-3.5 py-2 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 rounded-xl text-sm" />
+                            <textarea required rows="2" placeholder="Reason for leave..." value={leaveForm.reason} onChange={e => setLeaveForm({ ...leaveForm, reason: e.target.value })} className="w-full px-3.5 py-2 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 rounded-xl text-sm" />
                             <button type="submit" disabled={submitting} className="w-full py-2.5 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 disabled:opacity-50">
                                 {submitting ? "Submitting..." : "Submit Leave Request"}
                             </button>
@@ -1020,7 +1018,7 @@ function StudentDashboard() {
                     </div>
                 </div>
             )}
-        </div>
+        </AppShell>
     );
 }
 

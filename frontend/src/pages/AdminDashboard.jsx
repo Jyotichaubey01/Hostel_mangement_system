@@ -202,7 +202,7 @@ function AdminDashboard() {
                             🏛️
                         </div>
                         <div>
-                            <h2 className="text-base font-bold leading-tight">HostelHub Command Center</h2>
+                            <h2 className="text-base font-bold leading-tight">StayWise Command Center</h2>
                             <p className="text-[11px] text-slate-400 capitalize">{roleName} Portal</p>
                         </div>
                     </div>

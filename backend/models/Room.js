@@ -10,6 +10,15 @@ const roomSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  hostelName: {
+    type: String,
+    default: 'HostelHub Central Residences',
+  },
+  acType: {
+    type: String,
+    enum: ['AC', 'Non-AC'],
+    default: 'Non-AC',
+  },
   floor: {
     type: Number,
     required: true,

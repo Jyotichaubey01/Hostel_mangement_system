@@ -5,6 +5,9 @@ import { io } from "socket.io-client";
 import { jsPDF } from "jspdf";
 import * as XLSX from "xlsx";
 import api from "../utils/api";
+import AppShell from "../components/AppShell";
+import { DashboardSkeleton } from "../components/UIPrimitives";
+import { EventsCalendarModule, InventoryModule, LostFoundModule } from "../components/SmartModules";
 
 function WardenDashboard() {
     const navigate = useNavigate();
@@ -412,7 +415,7 @@ function WardenDashboard() {
     const exportEntryExitPDF = () => {
         const doc = new jsPDF();
         doc.setFontSize(16);
-        doc.text("HostelHub - Entry/Exit Attendance Report", 14, 18);
+        doc.text("StayWise - Entry/Exit Attendance Report", 14, 18);
         doc.setFontSize(10);
         const s = entryExitData?.summary || {};
         doc.text(`Inside: ${s.insideCount || 0} | Outside: ${s.outsideCount || 0} | Today Entries: ${s.todayEntries || 0} | Today Exits: ${s.todayExits || 0}`, 14, 28);
@@ -425,79 +428,49 @@ function WardenDashboard() {
     };
 
     const navTabs = [
-        { id: "overview", label: "Dashboard Overview", icon: "📊" },
-        { id: "entryExit", label: "Live Entry/Exit & Face", icon: "🤖", badge: entryExitData?.summary?.lateCount || 0 },
-        { id: "visitCycles", label: "Hostel Visit Cycles", icon: "🔳", badge: visitCyclesData?.summary?.pendingReturn || 0 },
-        { id: "students", label: "Student Records", icon: "👥", badge: students.length },
-        { id: "rooms", label: "Rooms & Maintenance", icon: "🛏️", badge: allocationRequests.filter(r => r.status === "pending").length },
-        { id: "attendance", label: "Attendance & QR", icon: "📅" },
+        { id: "overview", label: "Dashboard", icon: "📊" },
+        { id: "students", label: "Students", icon: "👥", badge: students.length },
+        { id: "rooms", label: "Room Management", icon: "🛏️", badge: allocationRequests.filter(r => r.status === "pending").length },
+        { id: "floorMap", label: "Hostel Floor Map", icon: "🗺️", path: "/girls-hostel" },
+        { id: "entryExit", label: "Face Attendance", icon: "🤖", badge: entryExitData?.summary?.lateCount || 0 },
+        { id: "visitCycles", label: "Gate Entry/Exit", icon: "🔳", badge: visitCyclesData?.summary?.pendingReturn || 0 },
+        { id: "leaves", label: "Leave Approvals", icon: "📝", badge: leaves.filter(l => l.status === "pending").length },
+        { id: "visitors", label: "Visitor Records", icon: "🪪", path: "/student/visitors" },
+        { id: "attendance", label: "Attendance Overview", icon: "📅" },
         { id: "complaints", label: "Complaints", icon: "🛠️", badge: complaints.filter(c => c.status !== "resolved").length },
-        { id: "leaves", label: "Leaves & Gate Pass", icon: "📝", badge: leaves.filter(l => l.status === "pending").length },
+        { id: "mess", label: "Mess Feedback", icon: "🍽️" },
         { id: "fees", label: "Fee Status", icon: "💳" },
-        { id: "mess", label: "Mess Reports", icon: "🍽️" },
-        { id: "notices", label: "Announcements", icon: "📢" }
+        { id: "notices", label: "Notifications", icon: "📢" },
+        { id: "lostFound", label: "Lost & Found", icon: "🔎" },
+        { id: "events", label: "Event Calendar", icon: "🗓️" },
+        { id: "inventory", label: "Inventory", icon: "📦" }
     ];
 
     return (
-        <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
-            {/* Sidebar */}
-            <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white flex flex-col transition-transform transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0 md:static`}>
-                <div className="h-16 flex items-center justify-between px-6 border-b border-slate-800">
-                    <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 bg-emerald-600 rounded-xl flex items-center justify-center text-lg">👨‍💼</div>
-                        <div>
-                            <h2 className="font-bold text-sm tracking-wide">HostelHub</h2>
-                            <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider">Warden Desk</p>
-                        </div>
+        <AppShell
+            title="StayWise"
+            subtitle="Warden Desk"
+            user={user}
+            navItems={navTabs}
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+        >
+            <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h1 className="text-xl font-black text-slate-900 dark:text-white">
+                            {navTabs.find(t => t.id === activeTab)?.label || "Warden Dashboard"}
+                        </h1>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Inside: {stats?.gateStatus?.insideCount ?? 0} • Outside: {stats?.gateStatus?.outsideCount ?? 0} • Pending Leaves: {leaves.filter(l => l.status === "pending").length}
+                        </p>
                     </div>
-                    <button onClick={() => setSidebarOpen(false)} className="md:hidden text-slate-400 text-lg">✕</button>
-                </div>
-
-                <div className="p-4 border-b border-slate-800 bg-slate-800/40">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center text-white font-bold text-base">
-                            {user?.name ? user.name.charAt(0).toUpperCase() : "W"}
-                        </div>
-                        <div className="overflow-hidden">
-                            <h4 className="text-xs font-bold text-white truncate">{user?.name || "Warden"}</h4>
-                            <p className="text-[10px] text-emerald-400 truncate">{user?.block || "Hostel Warden"}</p>
-                        </div>
-                    </div>
-                </div>
-
-                <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-                    {navTabs.map(tab => (
-                        <button
-                            key={tab.id}
-                            onClick={() => { setActiveTab(tab.id); setSidebarOpen(false); }}
-                            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
-                                activeTab === tab.id ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20" : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                            }`}
-                        >
-                            <div className="flex items-center gap-3"><span className="text-base">{tab.icon}</span><span>{tab.label}</span></div>
-                            {tab.badge > 0 && <span className="bg-slate-700 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">{tab.badge}</span>}
-                        </button>
-                    ))}
-                </nav>
-
-                <div className="p-4 border-t border-slate-800">
-                    <button onClick={handleLogout} className="w-full py-2.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition flex items-center justify-center gap-2">
-                        <span>🚪</span> Sign Out
+                    <button onClick={fetchAllData} className="text-xs font-bold text-slate-600 dark:text-slate-200 hover:text-slate-900 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3.5 py-2 rounded-xl shadow-xs">
+                        ↻ Refresh Data
                     </button>
                 </div>
-            </aside>
 
-            {/* Main Content */}
-            <div className="flex-1 flex flex-col min-w-0">
-                <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30">
-                    <div className="flex items-center gap-3">
-                        <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 rounded-lg bg-slate-100 text-slate-700">☰</button>
-                        <h1 className="text-lg font-bold text-slate-900">{navTabs.find(t => t.id === activeTab)?.label}</h1>
-                    </div>
-                    <button onClick={fetchAllData} className="text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 px-3 py-1.5 rounded-lg">↻ Refresh</button>
-                </header>
-
-                <main className="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
+                <div className="space-y-6">
                     {error && (
                         <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-medium flex items-center justify-between">
                             <span>⚠️ {error}</span>
@@ -508,9 +481,7 @@ function WardenDashboard() {
                     {liveAlert && <div className="p-4 bg-blue-50 border border-blue-200 text-blue-800 rounded-xl text-sm font-bold animate-pulse">{liveAlert}</div>}
 
                     {loading ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            {[1, 2, 3, 4].map(i => <div key={i} className="h-28 bg-white rounded-2xl border border-slate-200 animate-pulse" />)}
-                        </div>
+                        <DashboardSkeleton />
                     ) : (
                         <>
                             {/* HOSTEL VISIT CYCLE MANAGEMENT */}
@@ -940,9 +911,13 @@ function WardenDashboard() {
                                     </div>
                                 </div>
                             )}
+
+                            {activeTab === "lostFound" && <LostFoundModule isStaff={true} onNotify={notify} />}
+                            {activeTab === "events" && <EventsCalendarModule isStaff={true} onNotify={notify} />}
+                            {activeTab === "inventory" && <InventoryModule onNotify={notify} />}
                         </>
                     )}
-                </main>
+                </div>
             </div>
 
             {/* Student Create/Edit Modal */}
@@ -976,7 +951,7 @@ function WardenDashboard() {
                     </div>
                 </div>
             )}
-        </div>
+        </AppShell>
     );
 }
 

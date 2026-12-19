@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import axios from "axios";
+import StayWiseLogo from "../components/StayWiseLogo";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -175,18 +176,7 @@ export default function Login() {
           to="/"
           className="flex items-center gap-3 text-white group transition-all"
         >
-          <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-xl shadow-lg shadow-blue-500/30 group-hover:scale-105 transition-transform">
-            🏠
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-              Hostel<span className="text-blue-400">Hub</span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-medium">
-                Campus Portal
-              </span>
-            </h1>
-            <p className="text-xs text-slate-400">Smart Hostel Management System</p>
-          </div>
+          <StayWiseLogo size="lg" showWordmark={true} showTagline={true} darkText={false} />
         </Link>
 
         <Link
@@ -245,7 +235,7 @@ export default function Login() {
           </div>
 
           <div className="pt-6 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
-            <span>© 2026 HostelHub System</span>
+            <span>© 2026 StayWise</span>
             <span>256-bit SSL Encrypted</span>
           </div>
         </div>
@@ -555,7 +545,7 @@ export default function Login() {
 
       {/* Footer Info */}
       <div className="mt-6 text-center text-xs text-slate-400 z-10">
-        <p>Hostel Management System • Final Year Academic Project Portal</p>
+        <p>StayWise • Smart Living. Smarter Hostel Management.</p>
       </div>
     </div>
   );

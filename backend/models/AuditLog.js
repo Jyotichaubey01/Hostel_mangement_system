@@ -21,7 +21,7 @@ const auditLogSchema = new mongoose.Schema(
         },
         category: {
             type: String,
-            enum: ["AUTH", "USER", "ROOM", "FEE", "COMPLAINT", "LEAVE", "ATTENDANCE", "MESS", "SETTINGS", "FACE", "ENTRY_EXIT"],
+            enum: ["AUTH", "USER", "ROOM", "FEE", "COMPLAINT", "LEAVE", "ATTENDANCE", "MESS", "SETTINGS", "FACE", "ENTRY_EXIT", "SECURITY"],
             default: "AUTH"
         },
         details: {
