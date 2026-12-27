@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "StayWise",
+    "slug": "staywise-hostel",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F172A"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.staywise.hostel",
+      "infoPlist": {
+        "NSCameraUsageDescription": "StayWise uses the camera for QR gate passes and facial attendance verification."
+      }
+    },
+    "android": {
+      "package": "com.staywise.hostel",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#0F172A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow StayWise to access your camera for QR gate scanning and facial attendance."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#14B8A6"
+        }
+      ]
+    ]
+  }
+}

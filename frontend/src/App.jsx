@@ -24,6 +24,7 @@ import FaceRegistration from "./pages/FaceRegistration";
 import FaceAttendance from "./pages/FaceAttendance";
 import MotherTeresaGirlsHostel from "./pages/MotherTeresaGirlsHostel";
 import ProtectedRoute from "./components/ProtectedRoute";
+import StayWiseAssistant from "./components/StayWiseAssistant";
 import { ThemeProvider } from "./context/ThemeContext";
 
 function App() {
@@ -61,6 +62,7 @@ function App() {
                 {/* Fallback */}
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            <StayWiseAssistant />
         </BrowserRouter>
         </ThemeProvider>
     );

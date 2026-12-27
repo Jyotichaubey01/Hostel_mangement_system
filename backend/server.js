@@ -157,6 +157,9 @@ app.use("/api/visit-cycles", require("./routes/visitCycleRoutes"));
 // Smart Extras (Lost & Found, Events, Inventory, SOS, Global Search)
 app.use("/api/extras", require("./routes/smartExtrasRoutes"));
 
+// StayWise Assistant AI Chatbot
+app.use("/api/chatbot", require("./routes/chatbotRoutes"));
+
 // ==========================================
 // TEST & HEALTH ROUTES
 // ==========================================
