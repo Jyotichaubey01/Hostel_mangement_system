@@ -26,10 +26,12 @@ import MotherTeresaGirlsHostel from "./pages/MotherTeresaGirlsHostel";
 import ProtectedRoute from "./components/ProtectedRoute";
 import StayWiseAssistant from "./components/StayWiseAssistant";
 import { ThemeProvider } from "./context/ThemeContext";
+import { PwaInstallProvider } from "./context/PwaInstallContext";
 
 function App() {
     return (
         <ThemeProvider>
+        <PwaInstallProvider>
         <BrowserRouter>
             <Routes>
                 {/* Landing & Public Pages */}
@@ -64,6 +66,7 @@ function App() {
             </Routes>
             <StayWiseAssistant />
         </BrowserRouter>
+        </PwaInstallProvider>
         </ThemeProvider>
     );
 }

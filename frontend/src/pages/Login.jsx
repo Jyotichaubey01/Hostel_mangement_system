@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import axios from "axios";
 import StayWiseLogo from "../components/StayWiseLogo";
+import { InstallAppButton } from "../context/PwaInstallContext";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -179,12 +180,15 @@ export default function Login() {
           <StayWiseLogo size="lg" showWordmark={true} showTagline={true} darkText={false} />
         </Link>
 
-        <Link
-          to="/"
-          className="text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition flex items-center gap-1.5 bg-slate-800/80 px-3.5 py-1.5 rounded-lg border border-slate-700/60 hover:bg-slate-800"
-        >
-          ← Back to Home
-        </Link>
+        <div className="flex items-center gap-2">
+          <InstallAppButton />
+          <Link
+            to="/"
+            className="text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition flex items-center gap-1.5 bg-slate-800/80 px-3.5 py-1.5 rounded-lg border border-slate-700/60 hover:bg-slate-800"
+          >
+            ← Back to Home
+          </Link>
+        </div>
       </div>
 
       {/* Main Container Card */}

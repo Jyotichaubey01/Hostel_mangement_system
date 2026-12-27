@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import StayWiseLogo from "../components/StayWiseLogo";
+import { InstallAppButton } from "../context/PwaInstallContext";
 import "../App.css";
 
 function LandingPage() {
@@ -11,7 +12,8 @@ function LandingPage() {
             <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-slate-800 px-6 py-3.5">
                 <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
                     <StayWiseLogo size="md" showWordmark={true} showTagline={true} darkText={false} />
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
+                        <InstallAppButton />
                         <button
                             type="button"
                             onClick={() => navigate("/girls-hostel")}

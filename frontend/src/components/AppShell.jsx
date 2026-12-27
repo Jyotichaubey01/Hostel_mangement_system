@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import api from "../utils/api";
 import { useTheme } from "../context/ThemeContext";
+import { InstallAppButton } from "../context/PwaInstallContext";
 import StayWiseLogo from "./StayWiseLogo";
 
 function AppShell({
@@ -236,6 +237,7 @@ function AppShell({
 
                 {/* Footer Actions */}
                 <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                    <InstallAppButton className="w-full justify-center py-2.5" />
                     <button
                         type="button"
                         onClick={handleLogout}
@@ -344,6 +346,7 @@ function AppShell({
 
                     {/* Right Controls */}
                     <div className="flex items-center gap-2 shrink-0">
+                        <InstallAppButton className="hidden sm:inline-flex" />
                         {user?.role === "student" && (
                             <button
                                 type="button"
@@ -440,8 +443,46 @@ function AppShell({
                 )}
 
                 {/* Page Content */}
-                <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto animate-fade-up">{children}</main>
+                <main className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-[1600px] w-full mx-auto animate-fade-up">{children}</main>
             </div>
+
+            {/* Mobile Bottom Navigation Bar */}
+            {navItems.length > 0 && (
+                <nav
+                    aria-label="Mobile Bottom Navigation"
+                    className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg"
+                >
+                    {navItems.slice(0, 4).map((item) => {
+                        const isActive = activeTab === item.id;
+                        return (
+                            <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                    if (item.path) navigate(item.path);
+                                    else if (onSelectTab) onSelectTab(item.id);
+                                }}
+                                className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl text-[10px] font-bold transition ${
+                                    isActive
+                                        ? "text-emerald-600 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-500/10"
+                                        : "text-slate-500 dark:text-slate-400"
+                                }`}
+                            >
+                                <span className="text-base leading-none mb-0.5">{item.icon}</span>
+                                <span className="truncate max-w-[68px]">{item.label.split(" ")[0]}</span>
+                            </button>
+                        );
+                    })}
+                    <button
+                        type="button"
+                        onClick={() => setSidebarOpen(true)}
+                        className="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl text-[10px] font-bold text-slate-500 dark:text-slate-400"
+                    >
+                        <span className="text-base leading-none mb-0.5">☰</span>
+                        <span>More</span>
+                    </button>
+                </nav>
+            )}
 
             {/* Emergency SOS Dialog */}
             {showSosDialog && (

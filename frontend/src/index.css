@@ -8,15 +8,25 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
+html,
 body {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
   font-family: "Inter", sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 768px) {
+  button,
+  a[role="button"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
 }
 
 @keyframes staywiseFadeUp {
