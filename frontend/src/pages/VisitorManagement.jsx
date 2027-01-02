@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import StudentNavbar from "../components/StudentNavbar";
 import axios from "axios";
+import { API_BASE_URL } from "../utils/api";
 
 function VisitorManagement() {
     const [visitors, setVisitors] = useState([
@@ -47,7 +48,7 @@ function VisitorManagement() {
         if (!token) return;
 
         axios
-            .get("http://localhost:5000/api/visitors/my", {
+            .get(`${API_BASE_URL}/visitors/my`, {
                 headers: { Authorization: `Bearer ${token}` }
             })
             .then((res) => {
@@ -75,7 +76,7 @@ function VisitorManagement() {
 
         try {
             if (token) {
-                const res = await axios.post("http://localhost:5000/api/visitors", form, {
+                const res = await axios.post(`${API_BASE_URL}/visitors`, form, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 setMessage({ text: "Visitor entry registered successfully!", type: "success" });
@@ -118,7 +119,7 @@ function VisitorManagement() {
         try {
             if (token) {
                 await axios.put(
-                    `http://localhost:5000/api/visitors/${id}/checkout`,
+                    `${API_BASE_URL}/visitors/${id}/checkout`,
                     { outTime: checkoutTime },
                     { headers: { Authorization: `Bearer ${token}` } }
                 );

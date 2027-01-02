@@ -1,10 +1,12 @@
 import axios from "axios";
 
-const API_BASE_URL = "http://localhost:5000/api";
+const rawApiUrl = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
+const API_BASE_URL = rawApiUrl.endsWith("/api") ? rawApiUrl : `${rawApiUrl}/api`;
+const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api$/, "");
 
 const api = axios.create({
     baseURL: API_BASE_URL,
-    timeout: 12000
+    timeout: 15000
 });
 
 api.interceptors.request.use((config) => {
@@ -30,4 +32,4 @@ api.interceptors.response.use(
 );
 
 export default api;
-export { API_BASE_URL };
+export { API_BASE_URL, BACKEND_ORIGIN };

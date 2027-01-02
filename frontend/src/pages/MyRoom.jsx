@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import StudentNavbar from "../components/StudentNavbar";
 import axios from "axios";
+import { API_BASE_URL } from "../utils/api";
 
 function MyRoom() {
     const [myRoom, setMyRoom] = useState({
@@ -78,7 +79,7 @@ function MyRoom() {
         const token = localStorage.getItem("token");
         if (token) {
             // Load current room
-            axios.get("http://localhost:5000/api/rooms/my", { headers: { Authorization: `Bearer ${token}` } })
+            axios.get(`${API_BASE_URL}/rooms/my`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => {
                     if (res.data?.room) {
                         setMyRoom(res.data.room);
@@ -87,7 +88,7 @@ function MyRoom() {
                 .catch(() => {});
 
             // Load all rooms for allocation choice
-            axios.get("http://localhost:5000/api/rooms", { headers: { Authorization: `Bearer ${token}` } })
+            axios.get(`${API_BASE_URL}/rooms`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => {
                     if (res.data?.rooms && res.data.rooms.length > 0) {
                         setAvailableRooms(res.data.rooms);
@@ -108,7 +109,7 @@ function MyRoom() {
         const token = localStorage.getItem("token");
         try {
             if (token) {
-                await axios.post("http://localhost:5000/api/rooms/request", {
+                await axios.post(`${API_BASE_URL}/rooms/request`, {
                     roomId: room._id,
                     preferredSide: room.side,
                     preferredView: room.view

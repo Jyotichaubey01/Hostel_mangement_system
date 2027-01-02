@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import StudentNavbar from "../components/StudentNavbar";
 import axios from "axios";
+import { API_BASE_URL } from "../utils/api";
 
 function StudentAttendance() {
     const [stats, setStats] = useState({
@@ -25,7 +26,7 @@ function StudentAttendance() {
         const token = localStorage.getItem("token");
         if (token) {
             axios
-                .get("http://localhost:5000/api/attendance/my", {
+                .get(`${API_BASE_URL}/attendance/my`, {
                     headers: { Authorization: `Bearer ${token}` }
                 })
                 .then((res) => {

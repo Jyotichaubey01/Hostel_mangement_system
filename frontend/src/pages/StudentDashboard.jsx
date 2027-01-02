@@ -2,12 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { jsPDF } from "jspdf";
 import { QRCodeSVG } from "qrcode.react";
-import api from "../utils/api";
+import api, { BACKEND_ORIGIN } from "../utils/api";
 import AppShell from "../components/AppShell";
 import { DashboardSkeleton } from "../components/UIPrimitives";
 import { EventsCalendarModule, LostFoundModule, HelpSupportModule } from "../components/SmartModules";
-
-const BACKEND_ORIGIN = "http://localhost:5000";
 
 function StudentDashboard() {
     const navigate = useNavigate();

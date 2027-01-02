@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import StudentNavbar from "../components/StudentNavbar";
 import axios from "axios";
+import { API_BASE_URL } from "../utils/api";
 
 function StudentIdCard() {
     const [user, setUser] = useState({
@@ -37,7 +38,7 @@ function StudentIdCard() {
         const token = localStorage.getItem("token");
         if (token) {
             setLoading(true);
-            axios.get("http://localhost:5000/api/auth/profile", {
+            axios.get(`${API_BASE_URL}/auth/profile`, {
                 headers: { Authorization: `Bearer ${token}` }
             })
             .then((res) => {

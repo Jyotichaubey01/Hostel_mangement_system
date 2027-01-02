@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import StudentNavbar from "../components/StudentNavbar";
 import axios from "axios";
+import { API_BASE_URL } from "../utils/api";
 
 function LeaveManagement() {
     const [leaves, setLeaves] = useState([
@@ -47,7 +48,7 @@ function LeaveManagement() {
         if (!token) return;
 
         axios
-            .get("http://localhost:5000/api/leaves/my", {
+            .get(`${API_BASE_URL}/leaves/my`, {
                 headers: { Authorization: `Bearer ${token}` }
             })
             .then((res) => {
@@ -75,7 +76,7 @@ function LeaveManagement() {
 
         try {
             if (token) {
-                const res = await axios.post("http://localhost:5000/api/leaves", form, {
+                const res = await axios.post(`${API_BASE_URL}/leaves`, form, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 setMessage({ text: "Leave request submitted successfully!", type: "success" });

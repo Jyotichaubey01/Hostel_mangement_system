@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from "../utils/api";
 import StayWiseLogo from "../components/StayWiseLogo";
 import { InstallAppButton } from "../context/PwaInstallContext";
 
@@ -101,7 +102,7 @@ export default function Login() {
 
     if (isRegistering) {
       // Registration API
-      axios.post("http://localhost:5000/api/auth/register", {
+      axios.post(`${API_BASE_URL}/auth/register`, {
         name: fullName,
         email: identifier,
         password: password,
@@ -131,7 +132,7 @@ export default function Login() {
     }
 
     // Call backend login API with fallback for demo accounts
-    axios.post("http://localhost:5000/api/auth/login", {
+    axios.post(`${API_BASE_URL}/auth/login`, {
       email: identifier,
       password: password
     })

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import StudentNavbar from "../components/StudentNavbar";
 import axios from "axios";
+import { API_BASE_URL } from "../utils/api";
 
 function Fees() {
     const [feeData, setFeeData] = useState({
@@ -50,7 +51,7 @@ function Fees() {
     const fetchFees = () => {
         const token = localStorage.getItem("token");
         if (token) {
-            axios.get("http://localhost:5000/api/fees/my", {
+            axios.get(`${API_BASE_URL}/fees/my`, {
                 headers: { Authorization: `Bearer ${token}` }
             })
             .then(res => {
@@ -76,7 +77,7 @@ function Fees() {
                 return;
             }
             const res = await axios.put(
-                `http://localhost:5000/api/fees/${fee._id}/pay`,
+                `${API_BASE_URL}/fees/${fee._id}/pay`,
                 {
                     transactionId: txnRef.trim(),
                     paymentProvider: "KIT_ERP",

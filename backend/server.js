@@ -12,12 +12,25 @@ const rateLimit = require("express-rate-limit");
 const connectDB = require("./config/db");
 const seedDatabase = require("./config/seed");
 
+const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+const corsOriginHandler = (origin, callback) => {
+    if (!origin || allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+    }
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
+};
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
     cors: {
-        origin: "http://localhost:5173",
-        methods: ["GET", "POST", "PUT", "DELETE"]
+        origin: corsOriginHandler,
+        methods: ["GET", "POST", "PUT", "DELETE"],
+        credentials: true
     }
 });
 
@@ -69,7 +82,10 @@ const apiLimiter = rateLimit({
 // ==========================================
 // MIDDLEWARE
 // ==========================================
-app.use(cors());
+app.use(cors({
+    origin: corsOriginHandler,
+    credentials: true
+}));
 
 // Parse JSON request bodies
 app.use(express.json());
@@ -205,9 +221,9 @@ app.use((err, req, res, next) => {
 // ==========================================
 const PORT = process.env.PORT || 5000;
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
     console.log("======================================");
-    console.log(`Server + Socket.IO running on port ${PORT}`);
+    console.log(`Server + Socket.IO running on 0.0.0.0:${PORT}`);
     console.log(`API URL: http://localhost:${PORT}`);
     console.log("======================================");
 });

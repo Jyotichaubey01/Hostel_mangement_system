@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { io } from "socket.io-client";
-import api from "../utils/api";
+import api, { BACKEND_ORIGIN } from "../utils/api";
 import { useTheme } from "../context/ThemeContext";
 import { InstallAppButton } from "../context/PwaInstallContext";
 import StayWiseLogo from "./StayWiseLogo";
@@ -55,7 +55,7 @@ function AppShell({
         const token = localStorage.getItem("token");
         if (!token) return;
 
-        const socket = io("http://localhost:5000", {
+        const socket = io(BACKEND_ORIGIN, {
             auth: { token },
             transports: ["websocket", "polling"]
         });

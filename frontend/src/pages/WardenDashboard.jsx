@@ -4,7 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { io } from "socket.io-client";
 import { jsPDF } from "jspdf";
 import * as XLSX from "xlsx";
-import api from "../utils/api";
+import api, { BACKEND_ORIGIN } from "../utils/api";
 import AppShell from "../components/AppShell";
 import { DashboardSkeleton } from "../components/UIPrimitives";
 import { EventsCalendarModule, InventoryModule, LostFoundModule } from "../components/SmartModules";
@@ -131,7 +131,7 @@ function WardenDashboard() {
 
         const token = localStorage.getItem("token");
         if (!token) return;
-        const socket = io("http://localhost:5000", { auth: { token } });
+        const socket = io(BACKEND_ORIGIN, { auth: { token } });
 
         socket.on("entry_exit_event", (evt) => {
             setLiveAlert(`🔔 ${evt.message}`);

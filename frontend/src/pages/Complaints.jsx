@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import StudentNavbar from "../components/StudentNavbar";
 import axios from "axios";
+import { API_BASE_URL } from "../utils/api";
 
 function Complaints() {
     const [showForm, setShowForm] = useState(false);
@@ -43,7 +44,7 @@ function Complaints() {
     const fetchComplaints = () => {
         const token = localStorage.getItem("token");
         if (token) {
-            axios.get("http://localhost:5000/api/complaints/my", {
+            axios.get(`${API_BASE_URL}/complaints/my`, {
                 headers: { Authorization: `Bearer ${token}` }
             })
             .then(res => {
@@ -66,7 +67,7 @@ function Complaints() {
 
         try {
             if (token) {
-                const res = await axios.post("http://localhost:5000/api/complaints", form, {
+                const res = await axios.post(`${API_BASE_URL}/complaints`, form, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 setComplaints([res.data.complaint, ...complaints]);

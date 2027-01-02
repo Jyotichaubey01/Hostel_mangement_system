@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import StudentNavbar from "../components/StudentNavbar";
 import axios from "axios";
+import { API_BASE_URL } from "../utils/api";
 
 function MessManagement() {
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -65,7 +66,7 @@ function MessManagement() {
         const token = localStorage.getItem("token");
         setLoading(true);
         axios
-            .get("http://localhost:5000/api/mess", {
+            .get(`${API_BASE_URL}/mess`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {}
             })
             .then((res) => {

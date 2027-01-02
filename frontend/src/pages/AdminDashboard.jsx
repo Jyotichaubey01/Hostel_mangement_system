@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from "../utils/api";
 
 function AdminDashboard() {
     const navigate = useNavigate();
@@ -102,22 +103,22 @@ function AdminDashboard() {
         const token = localStorage.getItem("token");
         if (token) {
             // Load stats
-            axios.get("http://localhost:5000/api/stats/dashboard", { headers: { Authorization: `Bearer ${token}` } })
+            axios.get(`${API_BASE_URL}/stats/dashboard`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => { if (res.data) setStats(res.data); })
                 .catch(() => {});
 
             // Load allocation requests
-            axios.get("http://localhost:5000/api/rooms/requests", { headers: { Authorization: `Bearer ${token}` } })
+            axios.get(`${API_BASE_URL}/rooms/requests`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => { if (res.data?.requests?.length) setAllocationRequests(res.data.requests); })
                 .catch(() => {});
 
             // Load complaints
-            axios.get("http://localhost:5000/api/complaints", { headers: { Authorization: `Bearer ${token}` } })
+            axios.get(`${API_BASE_URL}/complaints`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => { if (res.data?.complaints?.length) setComplaints(res.data.complaints); })
                 .catch(() => {});
 
             // Load leaves
-            axios.get("http://localhost:5000/api/leaves", { headers: { Authorization: `Bearer ${token}` } })
+            axios.get(`${API_BASE_URL}/leaves`, { headers: { Authorization: `Bearer ${token}` } })
                 .then(res => { if (res.data?.leaves?.length) setLeaves(res.data.leaves); })
                 .catch(() => {});
         }
@@ -133,7 +134,7 @@ function AdminDashboard() {
         const token = localStorage.getItem("token");
         try {
             if (token) {
-                await axios.put(`http://localhost:5000/api/rooms/requests/${id}`, { status }, {
+                await axios.put(`${API_BASE_URL}/rooms/requests/${id}`, { status }, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
             }
@@ -148,7 +149,7 @@ function AdminDashboard() {
         const token = localStorage.getItem("token");
         try {
             if (token) {
-                await axios.put(`http://localhost:5000/api/complaints/${id}`, {
+                await axios.put(`${API_BASE_URL}/complaints/${id}`, {
                     status,
                     adminResponse: responseText
                 }, { headers: { Authorization: `Bearer ${token}` } });
@@ -163,7 +164,7 @@ function AdminDashboard() {
         const token = localStorage.getItem("token");
         try {
             if (token) {
-                await axios.put(`http://localhost:5000/api/leaves/${id}/status`, { status }, {
+                await axios.put(`${API_BASE_URL}/leaves/${id}/status`, { status }, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
             }
@@ -178,7 +179,7 @@ function AdminDashboard() {
         const token = localStorage.getItem("token");
         try {
             if (token) {
-                await axios.post("http://localhost:5000/api/notifications", noticeForm, {
+                await axios.post(`${API_BASE_URL}/notifications`, noticeForm, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
             }
